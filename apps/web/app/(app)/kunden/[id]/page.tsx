@@ -7,6 +7,8 @@ import { startOfMonthBerlinIso } from "@/lib/format";
 import { requireSession } from "@/lib/session";
 import type { Activity, BrandKit, Client, ClientContact, Contract, Deliverables, Note, OnboardingTask, Package, Profile } from "@/lib/types";
 import { deleteClientAction } from "../actions";
+import { SlotsCard } from "@/components/content/slots-card";
+import { VideoInboxCard } from "@/components/content/video-inbox-card";
 import { ClientForm } from "../client-form";
 import { AssignmentsCard, BrandKitCard, ContactsCard, ContractCard, DeliveryCard, NotesCard, OnboardingCard, TimelineCard } from "./sections";
 
@@ -29,6 +31,14 @@ export default async function ClientPage({ params }: PageProps<"/kunden/[id]">) 
     s.supabase.from("memberships").select("user_id, role").eq("org_id", s.orgId),
     s.isAdmin ? s.supabase.from("client_assignments").select("user_id").eq("client_id", id) : null,
   ]);
+  const [slots, openPosts] = await Promise.all([
+    s.supabase.from("posting_slots").select("id, weekday, time_of_day, platforms").eq("client_id", id),
+    s.supabase.from("posts").select("status").eq("client_id", id).in("status", ["internal_review", "client_review", "approved", "scheduled"]),
+  ]);
+  const postStats = {
+    review: (openPosts.data ?? []).filter((p) => p.status === "internal_review" || p.status === "client_review").length,
+    planned: (openPosts.data ?? []).filter((p) => p.status === "approved" || p.status === "scheduled").length,
+  };
 
   const memberIds = (members.data ?? []).map((m) => m.user_id);
   const { data: profiles } = memberIds.length ? await s.supabase.from("profiles").select("id, email, full_name").in("id", memberIds) : { data: [] };
@@ -58,12 +68,14 @@ export default async function ClientPage({ params }: PageProps<"/kunden/[id]">) 
       />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
+          <VideoInboxCard orgId={s.orgId} clientId={id} stats={postStats} />
           {s.isStaff && activeContract && <DeliveryCard agreed={activeContract.deliverables} delivered={delivered} />}
           <OnboardingCard clientId={id} tasks={(tasks.data ?? []) as OnboardingTask[]} />
           <NotesCard clientId={id} notes={(notes.data ?? []) as Note[]} names={names} userId={s.userId} />
           <TimelineCard activities={(activities.data ?? []) as Activity[]} names={names} />
         </div>
         <div className="space-y-6">
+          <SlotsCard clientId={id} slots={slots.data ?? []} canEdit={s.isStaff} />
           {s.isStaff && <ContractCard clientId={id} contract={activeContract} packages={(packages?.data ?? []) as Package[]} />}
           <ContactsCard clientId={id} contacts={(contacts.data ?? []) as ClientContact[]} />
           <BrandKitCard clientId={id} kit={(kit.data ?? null) as BrandKit | null} />
