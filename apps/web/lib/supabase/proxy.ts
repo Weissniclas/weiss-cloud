@@ -3,7 +3,7 @@ import type { Database } from "@weiss-cloud/db";
 import { NextResponse, type NextRequest } from "next/server";
 import { hasSupabaseEnv, supabaseEnv } from "@/lib/env";
 
-const PUBLIC_PATHS = ["/login", "/auth", "/freigabe", "/impressum", "/datenschutz", "/agb", "/datenloeschung"];
+const PUBLIC_PATHS = ["/login", "/auth", "/api/sync", "/freigabe", "/impressum", "/datenschutz", "/agb", "/datenloeschung"];
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -41,7 +41,7 @@ export async function updateSession(request: NextRequest) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
     loginUrl.search = "";
-    if (pathname !== "/") loginUrl.searchParams.set("next", pathname);
+    if (pathname !== "/") loginUrl.searchParams.set("next", pathname + request.nextUrl.search);
     return NextResponse.redirect(loginUrl);
   }
   if (isLoggedIn && pathname === "/login") {

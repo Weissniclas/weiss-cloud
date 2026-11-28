@@ -149,7 +149,7 @@ describe("data api grants", () => {
         has_table_privilege('authenticated', c.oid, 'select') as auth,
         has_table_privilege('anon', c.oid, 'select') as anon
       from pg_class c join pg_namespace n on n.oid = c.relnamespace
-      where n.nspname = 'public' and c.relkind = 'r'`);
+      where n.nspname = 'public' and c.relkind = 'r' and c.relname <> 'sync_pairings'`);
     expect(rows.length).toBeGreaterThan(10);
     for (const r of rows) expect({ table: r.relname, rls: r.rls, auth: r.auth, anon: r.anon }).toEqual({ table: r.relname, rls: true, auth: true, anon: false });
   });
@@ -210,5 +210,16 @@ describe("content planning", () => {
     await asUser(db, freelancer, () => one("insert into public.ai_usage (org_id, client_id, purpose, model) values ($1, $2, 'caption', 'claude-opus-5-5')", [org, clientA]));
     expect(await asUser(db, freelancer, () => one("select id from public.ai_usage"))).toHaveLength(0);
     expect(await asUser(db, owner, () => one("select id from public.ai_usage"))).toHaveLength(1);
+  });
+});
+
+describe("mac sync", () => {
+  it("devices are private to their owner (and admins); pairings are closed to clients", async () => {
+    await one("insert into public.sync_devices (org_id, user_id, token_hash) values ($1, $2, repeat('b', 64))", [org, member]);
+    expect(await asUser(db, member, () => one("select id from public.sync_devices"))).toHaveLength(1);
+    expect(await asUser(db, owner, () => one("select id from public.sync_devices"))).toHaveLength(1);
+    expect(await asUser(db, freelancer, () => one("select id from public.sync_devices"))).toHaveLength(0);
+    await expect(asUser(db, member, () => one("insert into public.sync_devices (org_id, user_id, token_hash) values ($1, $2, repeat('c', 64))", [org, member]))).rejects.toThrow();
+    await expect(asUser(db, member, () => one("select * from public.sync_pairings"))).rejects.toThrow(/permission denied/);
   });
 });

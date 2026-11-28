@@ -1080,6 +1080,91 @@ export type Database = {
           },
         ]
       }
+      sync_devices: {
+        Row: {
+          created_at: string
+          id: string
+          last_seen_at: string | null
+          name: string
+          org_id: string
+          revoked_at: string | null
+          token_hash: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          last_seen_at?: string | null
+          name?: string
+          org_id: string
+          revoked_at?: string | null
+          token_hash: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          last_seen_at?: string | null
+          name?: string
+          org_id?: string
+          revoked_at?: string | null
+          token_hash?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sync_devices_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sync_pairings: {
+        Row: {
+          created_at: string
+          device_name: string
+          expires_at: string
+          id: string
+          org_id: string | null
+          poll_secret_hash: string
+          status: string
+          user_code: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          device_name?: string
+          expires_at?: string
+          id?: string
+          org_id?: string | null
+          poll_secret_hash: string
+          status?: string
+          user_code: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          device_name?: string
+          expires_at?: string
+          id?: string
+          org_id?: string | null
+          poll_secret_hash?: string
+          status?: string
+          user_code?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sync_pairings_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
