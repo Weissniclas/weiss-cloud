@@ -6,7 +6,7 @@ export const MODULES = [
   { slug: "cockpit", accent: "brand", label: "Cockpit", description: "MRR, offene Posten, Pipeline, Content- und Ads-Status auf einen Blick.", phase: 3, access: "team" },
   { slug: "kunden", accent: "cyan", label: "Kunden", description: "Kundenakte mit Vertrag, Brand Kit, Ansprechpartnern und Timeline.", phase: 1, access: "team" },
   { slug: "sales", accent: "pink", label: "Sales", description: "Leads, Kanban-Pipeline, Follow-ups und Angebote.", phase: 1, access: "staff" },
-  { slug: "content", accent: "orange", label: "Content", description: "Redaktionskalender, Post-Editor, Freigaben und Auto-Publishing.", phase: 2, access: "team" },
+  { slug: "content", accent: "orange", label: "Planer", description: "Redaktionskalender, Post-Editor, Freigaben und Auto-Publishing.", phase: 2, access: "team" },
   { slug: "video", accent: "pink", label: "Video-Studio", description: "Automatischer Schnitt: Untertitel, Branding, alle Formate.", phase: 4, access: "team" },
   { slug: "ads", accent: "lime", label: "Ads", description: "Alle Werbekonten, Budget-Pacing und Alarme.", phase: 5, access: "staff" },
   { slug: "finanzen", accent: "lime", label: "Finanzen", description: "MRR, Umsatz pro Kunde, Rechnungen und Deckungsbeiträge.", phase: 3, access: "staff" },
