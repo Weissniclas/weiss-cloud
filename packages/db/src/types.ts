@@ -69,6 +69,114 @@ export type Database = {
           },
         ]
       }
+      ai_usage: {
+        Row: {
+          client_id: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          input_tokens: number
+          model: string
+          org_id: string
+          output_tokens: number
+          purpose: string
+        }
+        Insert: {
+          client_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          input_tokens?: number
+          model: string
+          org_id: string
+          output_tokens?: number
+          purpose: string
+        }
+        Update: {
+          client_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          input_tokens?: number
+          model?: string
+          org_id?: string
+          output_tokens?: number
+          purpose?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_usage_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_usage_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      approvals: {
+        Row: {
+          client_comment: string | null
+          created_at: string
+          created_by: string | null
+          expires_at: string
+          id: string
+          org_id: string
+          post_id: string
+          responded_at: string | null
+          status: Database["public"]["Enums"]["approval_status"]
+          token_hash: string
+          viewed_at: string | null
+        }
+        Insert: {
+          client_comment?: string | null
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          id?: string
+          org_id: string
+          post_id: string
+          responded_at?: string | null
+          status?: Database["public"]["Enums"]["approval_status"]
+          token_hash: string
+          viewed_at?: string | null
+        }
+        Update: {
+          client_comment?: string | null
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          id?: string
+          org_id?: string
+          post_id?: string
+          responded_at?: string | null
+          status?: Database["public"]["Enums"]["approval_status"]
+          token_hash?: string
+          viewed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "approvals_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "approvals_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       brand_kits: {
         Row: {
           client_id: string
@@ -434,6 +542,84 @@ export type Database = {
           },
         ]
       }
+      media_assets: {
+        Row: {
+          client_id: string
+          created_at: string
+          created_by: string | null
+          duration_sec: number | null
+          error: string | null
+          file_name: string
+          frame_paths: string[]
+          height: number | null
+          id: string
+          mime_type: string
+          note: string | null
+          org_id: string
+          position: number
+          post_id: string | null
+          size_bytes: number
+          status: Database["public"]["Enums"]["media_status"]
+          storage_path: string
+          width: number | null
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          created_by?: string | null
+          duration_sec?: number | null
+          error?: string | null
+          file_name: string
+          frame_paths?: string[]
+          height?: number | null
+          id?: string
+          mime_type: string
+          note?: string | null
+          org_id: string
+          position?: number
+          post_id?: string | null
+          size_bytes: number
+          status?: Database["public"]["Enums"]["media_status"]
+          storage_path: string
+          width?: number | null
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          created_by?: string | null
+          duration_sec?: number | null
+          error?: string | null
+          file_name?: string
+          frame_paths?: string[]
+          height?: number | null
+          id?: string
+          mime_type?: string
+          note?: string | null
+          org_id?: string
+          position?: number
+          post_id?: string | null
+          size_bytes?: number
+          status?: Database["public"]["Enums"]["media_status"]
+          storage_path?: string
+          width?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "media_assets_client_id_org_id_fkey"
+            columns: ["client_id", "org_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id", "org_id"]
+          },
+          {
+            foreignKeyName: "media_assets_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       memberships: {
         Row: {
           client_id: string | null
@@ -693,38 +879,97 @@ export type Database = {
           },
         ]
       }
+      posting_slots: {
+        Row: {
+          active: boolean
+          client_id: string
+          created_at: string
+          id: string
+          org_id: string
+          platforms: Database["public"]["Enums"]["platform"][]
+          time_of_day: string
+          weekday: number
+        }
+        Insert: {
+          active?: boolean
+          client_id: string
+          created_at?: string
+          id?: string
+          org_id: string
+          platforms?: Database["public"]["Enums"]["platform"][]
+          time_of_day: string
+          weekday: number
+        }
+        Update: {
+          active?: boolean
+          client_id?: string
+          created_at?: string
+          id?: string
+          org_id?: string
+          platforms?: Database["public"]["Enums"]["platform"][]
+          time_of_day?: string
+          weekday?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "posting_slots_client_id_org_id_fkey"
+            columns: ["client_id", "org_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id", "org_id"]
+          },
+        ]
+      }
       posts: {
         Row: {
+          assignee_id: string | null
           caption: string | null
+          caption_overrides: Json
           client_id: string
           created_at: string
           created_by: string | null
+          first_comment: string | null
+          format: Database["public"]["Enums"]["post_format"]
           id: string
           org_id: string
+          platforms: Database["public"]["Enums"]["platform"][]
+          published_at: string | null
           scheduled_at: string | null
           status: Database["public"]["Enums"]["post_status"]
           title: string | null
           updated_at: string
         }
         Insert: {
+          assignee_id?: string | null
           caption?: string | null
+          caption_overrides?: Json
           client_id: string
           created_at?: string
           created_by?: string | null
+          first_comment?: string | null
+          format?: Database["public"]["Enums"]["post_format"]
           id?: string
           org_id: string
+          platforms?: Database["public"]["Enums"]["platform"][]
+          published_at?: string | null
           scheduled_at?: string | null
           status?: Database["public"]["Enums"]["post_status"]
           title?: string | null
           updated_at?: string
         }
         Update: {
+          assignee_id?: string | null
           caption?: string | null
+          caption_overrides?: Json
           client_id?: string
           created_at?: string
           created_by?: string | null
+          first_comment?: string | null
+          format?: Database["public"]["Enums"]["post_format"]
           id?: string
           org_id?: string
+          platforms?: Database["public"]["Enums"]["platform"][]
+          published_at?: string | null
           scheduled_at?: string | null
           status?: Database["public"]["Enums"]["post_status"]
           title?: string | null
@@ -846,6 +1091,7 @@ export type Database = {
       win_deal: { Args: { _deal: string }; Returns: string }
     }
     Enums: {
+      approval_status: "pending" | "approved" | "changes_requested" | "revoked"
       contract_status: "draft" | "active" | "ended"
       deal_stage:
         | "new"
@@ -863,8 +1109,10 @@ export type Database = {
         | "ads"
         | "event"
         | "other"
+      media_status: "uploaded" | "processing" | "planned" | "failed"
       member_role: "owner" | "admin" | "member" | "freelancer" | "client"
       platform: "instagram" | "facebook" | "tiktok" | "linkedin" | "youtube"
+      post_format: "feed" | "carousel" | "reel" | "story" | "short" | "video"
       post_status:
         | "idea"
         | "in_progress"
@@ -1002,6 +1250,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      approval_status: ["pending", "approved", "changes_requested", "revoked"],
       contract_status: ["draft", "active", "ended"],
       deal_stage: [
         "new",
@@ -1021,8 +1270,10 @@ export const Constants = {
         "event",
         "other",
       ],
+      media_status: ["uploaded", "processing", "planned", "failed"],
       member_role: ["owner", "admin", "member", "freelancer", "client"],
       platform: ["instagram", "facebook", "tiktok", "linkedin", "youtube"],
+      post_format: ["feed", "carousel", "reel", "story", "short", "video"],
       post_status: [
         "idea",
         "in_progress",
