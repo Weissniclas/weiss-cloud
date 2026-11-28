@@ -5,11 +5,11 @@ import { CircleCheck, CircleX, Film, LoaderCircle, Sparkles, CloudUpload } from 
 import { createClient } from "@/lib/supabase/client";
 import { registerVideo } from "@/app/(app)/content/actions";
 import { Textarea } from "@/components/ui";
+import { fitForUpload, MAX_UPLOAD_BYTES } from "@/lib/video-compress";
 
-const MAX_BYTES = 50 * 1024 * 1024; // current Supabase plan limit per file
 const FRAME_COUNT = 5;
 
-type Item = { name: string; state: "frames" | "upload" | "ai" | "done" | "error"; message?: string };
+type Item = { name: string; state: "frames" | "compress" | "upload" | "ai" | "done" | "error"; message?: string; progress?: number };
 
 async function extractFrames(file: File) {
   const url = URL.createObjectURL(file);
@@ -64,14 +64,19 @@ export function VideoUploader({ orgId, clientId }: { orgId: string; clientId: st
     for (const [k, file] of list.entries()) {
       const i = offset + k;
       try {
-        if (file.size > MAX_BYTES) throw new Error(`Zu groß (${Math.round(file.size / 1048576)} MB). Aktuell max. 50 MB pro Video.`);
         const meta = await extractFrames(file);
+        let uploadFile = file;
+        if (file.size > MAX_UPLOAD_BYTES) {
+          update(i, { state: "compress", progress: 0 });
+          const fitted = await fitForUpload(file, (p) => update(i, { progress: p }));
+          uploadFile = fitted.file;
+        }
         update(i, { state: "upload" });
         const id = crypto.randomUUID();
-        const ext = (file.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "");
+        const ext = (uploadFile.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "");
         const base = `${orgId}/${clientId}`;
         const videoPath = `${base}/videos/${id}.${ext}`;
-        const { error: upErr } = await supabase.storage.from("media").upload(videoPath, file, { contentType: file.type || "video/mp4" });
+        const { error: upErr } = await supabase.storage.from("media").upload(videoPath, uploadFile, { contentType: uploadFile.type || "video/mp4" });
         if (upErr) throw new Error(upErr.message);
         const framePaths: string[] = [];
         for (const [n, blob] of meta.frames.entries()) {
@@ -81,7 +86,7 @@ export function VideoUploader({ orgId, clientId }: { orgId: string; clientId: st
         }
         update(i, { state: "ai" });
         const res = await registerVideo({
-          clientId, storagePath: videoPath, fileName: file.name, mimeType: file.type, sizeBytes: file.size,
+          clientId, storagePath: videoPath, fileName: file.name, mimeType: uploadFile.type, sizeBytes: uploadFile.size,
           width: meta.width, height: meta.height, durationSec: meta.duration, framePaths, note,
         });
         if (res.error) throw new Error(res.error);
@@ -109,7 +114,7 @@ export function VideoUploader({ orgId, clientId }: { orgId: string; clientId: st
       >
         <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-brand-600 shadow-xs ring-1 ring-brand-100"><CloudUpload size={20} /></span>
         <span className="text-sm font-medium text-zinc-800">Fertige Videos hier ablegen</span>
-        <span className="text-xs text-zinc-500">oder klicken zum Auswählen · MP4/MOV · max. 50 MB</span>
+        <span className="text-xs text-zinc-500">oder klicken zum Auswählen · MP4/MOV · große Videos werden automatisch verkleinert</span>
         <input ref={inputRef} type="file" accept="video/*" multiple className="hidden" onChange={(e) => e.target.files && handle(e.target.files)} />
       </label>
       <Textarea ref={noteRef} rows={2} placeholder="Optional: Worum geht's in den Videos? (hilft der KI bei der Caption)" />
@@ -124,6 +129,7 @@ export function VideoUploader({ orgId, clientId }: { orgId: string; clientId: st
                 <p className="flex items-center gap-1.5 truncate font-medium"><Film size={14} className="shrink-0 text-zinc-400" />{it.name}</p>
                 <p className={`text-xs ${it.state === "error" ? "text-pop-pink" : "text-zinc-500"}`}>
                   {it.state === "frames" && "Standbilder werden erstellt …"}
+                  {it.state === "compress" && `Wird für den Upload verkleinert … ${Math.round((it.progress ?? 0) * 100)} %`}
                   {it.state === "upload" && "Wird hochgeladen …"}
                   {it.state === "ai" && <span className="inline-flex items-center gap-1"><Sparkles size={12} className="text-brand-500" /> KI schreibt die Caption und sucht den nächsten Slot …</span>}
                   {(it.state === "done" || it.state === "error") && it.message}
