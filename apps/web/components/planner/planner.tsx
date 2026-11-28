@@ -213,9 +213,9 @@ export function Planner({
           <div className="grid min-w-[980px] grid-cols-[56px_repeat(7,minmax(0,1fr))]">
             <div className="sticky top-0 z-10 border-b border-zinc-100 bg-white" />
             {days.map((d, i) => (
-              <div key={d} className={`sticky top-0 z-10 border-b border-l border-zinc-100 bg-white px-2 py-2.5 text-center ${d === today ? "text-brand-700" : ""}`}>
+              <div key={d} className={`sticky top-0 z-10 border-b border-l border-zinc-100 bg-white px-2 py-2.5 text-center ${d === today ? "text-ink-900" : ""}`}>
                 <p className="text-xs font-medium text-zinc-500">{DAY_NAMES[i]}</p>
-                <p className={`mx-auto mt-0.5 w-fit rounded-full px-2 text-sm font-semibold ${d === today ? "bg-brand-600 text-white" : ""}`}>{fmtDay(d)}</p>
+                <p className={`mx-auto mt-0.5 w-fit rounded-full px-2 text-sm font-semibold ${d === today ? "bg-ink-900 text-white" : ""}`}>{fmtDay(d)}</p>
               </div>
             ))}
             {HOURS.map((h) => (

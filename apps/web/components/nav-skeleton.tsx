@@ -8,9 +8,8 @@ export function NavSkeleton() {
       {MODULES.map((m) => {
         const Icon = MODULE_ICONS[m.slug];
         return (
-          <span key={m.slug} className="flex items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium text-zinc-400">
-            <span className="flex h-7 w-7 items-center justify-center"><Icon size={16} /></span>
-            {m.label}
+          <span key={m.slug} className="flex items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2 text-[13.5px] font-medium text-ink-500">
+            <Icon size={17} strokeWidth={1.9} /> {m.label}
           </span>
         );
       })}

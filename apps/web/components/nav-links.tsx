@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MODULES } from "@/lib/modules";
-import { ACCENT } from "@/lib/accents";
 import { MODULE_ICONS } from "./module-icon";
 
 export function NavLinks({ isStaff = true }: { isStaff?: boolean }) {
@@ -18,17 +17,12 @@ export function NavLinks({ isStaff = true }: { isStaff?: boolean }) {
           <Link
             key={m.slug}
             href={`/${m.slug}`}
-            className={`group flex items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium transition ${
-              active ? "bg-brand-50 text-brand-700" : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+            className={`group relative flex items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2 text-[13.5px] font-medium transition ${
+              active ? "bg-white/[0.07] text-white" : "text-ink-300 hover:bg-white/[0.04] hover:text-white"
             }`}
           >
-            <span
-              className={`flex h-7 w-7 items-center justify-center rounded-lg transition ${
-                active ? "bg-white text-brand-600 shadow-xs ring-1 ring-brand-100" : `${ACCENT[m.accent].text} group-hover:bg-white group-hover:shadow-xs`
-              }`}
-            >
-              <Icon size={16} strokeWidth={2.2} />
-            </span>
+            {active && <span className="absolute inset-y-2 left-0 hidden w-[3px] rounded-full bg-brand-400 md:block" />}
+            <Icon size={17} strokeWidth={1.9} className={active ? "text-brand-300" : "text-ink-400 transition group-hover:text-ink-200"} />
             {m.label}
           </Link>
         );

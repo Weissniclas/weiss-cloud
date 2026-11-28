@@ -33,8 +33,8 @@ type Variant = "primary" | "secondary" | "ghost" | "danger";
 const buttonBase =
   "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60";
 const variants: Record<Variant, string> = {
-  primary: "bg-brand-600 text-white shadow-sm shadow-brand-600/25 hover:bg-brand-700",
-  secondary: "border border-zinc-200 bg-white text-zinc-800 shadow-xs hover:border-zinc-300 hover:bg-zinc-50",
+  primary: "bg-ink-900 text-white shadow-sm shadow-ink-900/20 ring-1 ring-inset ring-white/10 hover:bg-ink-800",
+  secondary: "border border-zinc-200 bg-white text-ink-800 shadow-xs hover:border-brand-300 hover:bg-brand-50/40",
   ghost: "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900",
   danger: "text-red-600 hover:bg-red-50",
 };
@@ -84,8 +84,8 @@ export function PageHeader({ title, description, actions, eyebrow }: { title: st
   return (
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        {eyebrow && <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-brand-600">{eyebrow}</p>}
-        <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-zinc-950">{title}</h1>
+        {eyebrow && <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-600">{eyebrow}</p>}
+        <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-ink-950">{title}</h1>
         {description && <div className="mt-1.5 text-sm text-zinc-500">{description}</div>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
@@ -109,7 +109,7 @@ export function Stat({ label, value, hint, icon: Icon, accent = "brand" }: { lab
         <p className="text-[13px] font-medium text-zinc-500">{label}</p>
         {Icon && <span className={cx("flex h-8 w-8 items-center justify-center rounded-xl", ACCENT[accent].chip)}><Icon size={16} strokeWidth={2.2} /></span>}
       </div>
-      <p className="mt-2 text-[28px] font-semibold leading-none tracking-tight tabular-nums text-zinc-950">{value}</p>
+      <p className="mt-2 text-[28px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-ink-950">{value}</p>
       {hint && <p className="mt-2 text-xs text-zinc-500">{hint}</p>}
       <span className={cx("absolute inset-x-0 bottom-0 h-0.5 opacity-80", ACCENT[accent].dot)} />
     </div>

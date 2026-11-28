@@ -9,14 +9,14 @@ export async function Sidebar() {
   return (
     <>
       <NavLinks isStaff={s.isStaff} />
-      <div className="flex items-center gap-3 rounded-2xl border border-zinc-200/80 bg-zinc-50/60 p-2.5 md:mt-auto">
-        <span className="brand-gradient flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-semibold text-white">{initials}</span>
+      <div className="flex items-center gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.04] p-2.5 md:mt-auto">
+        <span className="brand-gradient flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-semibold text-ink-950">{initials}</span>
         <div className="min-w-0 flex-1 text-xs">
-          <p className="truncate text-sm font-semibold text-zinc-900">{s.orgName}</p>
-          <p className="truncate text-zinc-500">{ROLE_LABELS[s.role]} · {s.email}</p>
+          <p className="truncate text-sm font-semibold text-white">{s.orgName}</p>
+          <p className="truncate text-ink-400">{ROLE_LABELS[s.role]} · {s.email}</p>
         </div>
         <form action="/auth/signout" method="post">
-          <button title="Abmelden" aria-label="Abmelden" className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-white hover:text-zinc-900">
+          <button title="Abmelden" aria-label="Abmelden" className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-400 transition hover:bg-white/10 hover:text-white">
             <LogOut size={16} />
           </button>
         </form>

@@ -1,28 +1,62 @@
 @import "tailwindcss";
 
-/* Clean white UI: dark mode only via an explicit .dark class (never set), so it stays white. */
+/* Light-only UI: the dark variant only applies with an explicit .dark class (never set). */
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 
-  /* Brand: electric violet */
-  --color-brand-50: #f5f2ff;
-  --color-brand-100: #ebe4ff;
-  --color-brand-200: #d7c9ff;
-  --color-brand-300: #b9a1ff;
-  --color-brand-400: #9a72ff;
-  --color-brand-500: #7c4dff;
-  --color-brand-600: #6a35f5;
-  --color-brand-700: #5726d9;
+  /* Brand = soft gold */
+  --color-brand-50: #faf7f0;
+  --color-brand-100: #f3ecdb;
+  --color-brand-200: #e7d8b3;
+  --color-brand-300: #d8bf85;
+  --color-brand-400: #c9a75f;
+  --color-brand-500: #b8914a;
+  --color-brand-600: #9c783a;
+  --color-brand-700: #7c5f30;
+  --color-brand-800: #5f4a29;
+  --color-brand-900: #463822;
 
-  /* Pop accents */
-  --color-pop-pink: #ff3d8b;
-  --color-pop-cyan: #00b8f0;
-  --color-pop-lime: #9be01c;
-  --color-pop-orange: #ff8a00;
-  --color-pop-yellow: #ffc53d;
+  /* Anthracite */
+  --color-ink-50: #f6f6f7;
+  --color-ink-100: #e7e8ea;
+  --color-ink-200: #cfd1d5;
+  --color-ink-300: #a9adb4;
+  --color-ink-400: #7d828b;
+  --color-ink-500: #5c6169;
+  --color-ink-600: #464a51;
+  --color-ink-700: #363940;
+  --color-ink-800: #26292e;
+  --color-ink-900: #1c1e22;
+  --color-ink-950: #131417;
+
+  /* Muted jewel accents */
+  --color-pop-pink: #b5677a;   /* dusty rose */
+  --color-pop-cyan: #577e98;   /* smoke blue */
+  --color-pop-lime: #7a9364;   /* sage */
+  --color-pop-orange: #b8733f; /* copper */
+  --color-pop-yellow: #c9a75f; /* gold */
+
+  /* Re-tone Tailwind's bright palettes so every badge, chip and card stays refined. */
+  --color-pink-50: #fbf3f4; --color-pink-100: #f5e2e5; --color-pink-200: #ebc6cd; --color-pink-300: #dba2ad;
+  --color-pink-400: #c88290; --color-pink-500: #b5677a; --color-pink-600: #9b5266; --color-pink-700: #7e4253;
+  --color-pink-800: #633645; --color-pink-900: #4d2c37;
+  --color-sky-50: #f2f6f8; --color-sky-100: #e1eaf0; --color-sky-200: #c4d5e0; --color-sky-300: #9cb8ca;
+  --color-sky-400: #7398b0; --color-sky-500: #577e98; --color-sky-600: #466780; --color-sky-700: #3a5468;
+  --color-sky-800: #304554; --color-sky-900: #283946;
+  --color-lime-50: #f4f6f1; --color-lime-100: #e5ebdf; --color-lime-200: #ccd8c0; --color-lime-300: #adc09b;
+  --color-lime-400: #91a87c; --color-lime-500: #7a9364; --color-lime-600: #627a4f; --color-lime-700: #4e6141;
+  --color-lime-800: #3f4e36; --color-lime-900: #34412e;
+  --color-orange-50: #fbf5f0; --color-orange-100: #f4e5d8; --color-orange-200: #e9cab0; --color-orange-300: #dba882;
+  --color-orange-400: #cc8a5c; --color-orange-500: #b8733f; --color-orange-600: #9a5c33; --color-orange-700: #7b4a2c;
+  --color-orange-800: #623c27; --color-orange-900: #4f3222;
+  --color-amber-50: #fbf7ec; --color-amber-100: #f4eacd; --color-amber-200: #e9d59d; --color-amber-300: #dcbd6b;
+  --color-amber-400: #cfa84a; --color-amber-500: #bb9238; --color-amber-600: #9c772d; --color-amber-700: #7b5c28;
+  --color-amber-800: #614a24; --color-amber-900: #4f3d20; --color-amber-950: #2c2111;
+  --color-emerald-50: #f1f6f4; --color-emerald-200: #c2d9d0; --color-emerald-500: #5e8f7f; --color-emerald-700: #3f6357;
+  --color-indigo-50: #f5f3f7; --color-indigo-200: #d6cfe0; --color-indigo-500: #7d6b96; --color-indigo-700: #574a6b;
 }
 
 :root {
@@ -30,22 +64,31 @@
 }
 
 body {
-  background: #ffffff;
-  color: #18181b;
+  background: #fbfaf7;
+  color: var(--color-ink-900);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+  font-feature-settings: "ss01", "cv11";
 }
 
 ::selection {
   background: var(--color-brand-200);
 }
 
+/* Gold for the logo mark and highlights */
 .brand-gradient {
-  background-image: linear-gradient(135deg, #7c4dff 0%, #ff3d8b 55%, #ff8a00 100%);
+  background-image: linear-gradient(135deg, #e3cd98 0%, #c9a75f 45%, #9c783a 100%);
 }
 .brand-gradient-text {
-  background-image: linear-gradient(90deg, #6a35f5, #ff3d8b);
+  background-image: linear-gradient(90deg, #d8bf85, #b8914a);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+/* Anthracite surface with a faint gold glow (login panel, sidebar) */
+.ink-surface {
+  background-color: var(--color-ink-950);
+  background-image:
+    radial-gradient(120% 80% at 100% 0%, rgba(201, 167, 95, 0.16) 0%, transparent 55%),
+    radial-gradient(90% 70% at 0% 100%, rgba(201, 167, 95, 0.08) 0%, transparent 60%);
 }
