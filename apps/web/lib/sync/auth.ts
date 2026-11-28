@@ -54,5 +54,8 @@ export function json(data: unknown, status = 200) {
 
 export function errorResponse(e: unknown) {
   if (e instanceof SyncAuthError) return json({ error: e.message }, 401);
-  return json({ error: e instanceof Error ? e.message : "Unbekannter Fehler" }, 500);
+  const message =
+    e instanceof Error ? e.message : typeof e === "object" && e && "message" in e ? String((e as { message: unknown }).message) : "Unbekannter Fehler";
+  console.error("sync api:", message);
+  return json({ error: message }, 500);
 }

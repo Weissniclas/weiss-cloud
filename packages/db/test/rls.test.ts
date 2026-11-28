@@ -223,3 +223,15 @@ describe("mac sync", () => {
     await expect(asUser(db, member, () => one("select * from public.sync_pairings"))).rejects.toThrow(/permission denied/);
   });
 });
+
+describe("service role", () => {
+  it("can read and write every public table (server routes rely on it)", async () => {
+    const rows = await one<{ relname: string; ok: boolean }>(`
+      select c.relname,
+        has_table_privilege('service_role', c.oid, 'select') and has_table_privilege('service_role', c.oid, 'insert')
+        and has_table_privilege('service_role', c.oid, 'update') and has_table_privilege('service_role', c.oid, 'delete') as ok
+      from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relkind = 'r'`);
+    expect(rows.filter((r) => !r.ok).map((r) => r.relname)).toEqual([]);
+  });
+});
