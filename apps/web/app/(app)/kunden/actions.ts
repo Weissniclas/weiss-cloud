@@ -8,7 +8,7 @@ import { fail, int, list, str, type ActionResult } from "@/lib/form";
 import { parseEuroToCents } from "@/lib/format";
 import { deliverablesFromForm } from "@/lib/deliverables";
 import { CLIENT_STATUS } from "@/lib/labels";
-import type { ClientStatus } from "@/lib/types";
+import type { ClientStatus, Deliverables } from "@/lib/types";
 
 const STATUSES = Object.keys(CLIENT_STATUS) as ClientStatus[];
 const clientId = (fd: FormData) => String(fd.get("client_id") ?? "");
@@ -27,9 +27,9 @@ function clientFields(fd: FormData) {
 
 export async function createClientAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   const s = await requireStaff();
-  const fields = clientFields(fd);
-  if (!fields.name) return { error: "Bitte einen Namen eingeben." };
-  const { data, error } = await s.supabase.from("clients").insert({ ...fields, org_id: s.orgId }).select("id").single();
+  const { name, ...fields } = clientFields(fd);
+  if (!name) return { error: "Bitte einen Namen eingeben." };
+  const { data, error } = await s.supabase.from("clients").insert({ ...fields, name, org_id: s.orgId }).select("id").single();
   if (error) return fail(error);
   await s.supabase.from("brand_kits").insert({ client_id: data.id, org_id: s.orgId });
   await logActivity(s, { client_id: data.id, type: "client_created", summary: "Kunde angelegt" });
@@ -38,8 +38,9 @@ export async function createClientAction(_p: ActionResult, fd: FormData): Promis
 
 export async function updateClientAction(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   const s = await requireStaff();
-  const fields = clientFields(fd);
-  if (!fields.name) return { error: "Bitte einen Namen eingeben." };
+  const { name, ...rest } = clientFields(fd);
+  if (!name) return { error: "Bitte einen Namen eingeben." };
+  const fields = { ...rest, name };
   const id = clientId(fd);
   const { data: before } = await s.supabase.from("clients").select("status").eq("id", id).single();
   const { error } = await s.supabase.from("clients").update(fields).eq("id", id);
@@ -102,7 +103,7 @@ export async function saveContract(_p: ActionResult, fd: FormData): Promise<Acti
     const { data: pkg } = await s.supabase.from("packages").select("monthly_price_cents, deliverables").eq("id", packageId).single();
     if (pkg) {
       if (!values.monthly_retainer_cents) values.monthly_retainer_cents = pkg.monthly_price_cents;
-      if (Object.keys(values.deliverables).length === 0) values.deliverables = pkg.deliverables;
+      if (Object.keys(values.deliverables).length === 0) values.deliverables = pkg.deliverables as Deliverables;
     }
   }
   const { error } = contractId

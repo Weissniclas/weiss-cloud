@@ -87,8 +87,9 @@ function packageFromForm(fd: FormData) {
 
 export async function savePackage(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   const s = await requireAdmin();
-  const values = packageFromForm(fd);
-  if (!values.name) return { error: "Bitte einen Namen eingeben." };
+  const { name, ...rest } = packageFromForm(fd);
+  if (!name) return { error: "Bitte einen Namen eingeben." };
+  const values = { ...rest, name };
   const id = str(fd, "id");
   const { error } = id
     ? await s.supabase.from("packages").update(values).eq("id", id).eq("org_id", s.orgId)

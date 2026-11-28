@@ -31,8 +31,9 @@ function dealFields(fd: FormData) {
 
 export async function createDeal(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   const s = await requireStaff();
-  const fields = dealFields(fd);
-  if (!fields.title) return { error: "Bitte Firma bzw. Titel eingeben." };
+  const { title, ...rest } = dealFields(fd);
+  if (!title) return { error: "Bitte Firma bzw. Titel eingeben." };
+  const fields = { ...rest, title };
   if (!fields.next_step_at) return { error: "Jeder Deal braucht ein Datum für den nächsten Schritt." };
   // Without a value, take the package price.
   if (!fields.value_cents && fields.package_id) {
@@ -48,9 +49,9 @@ export async function createDeal(_p: ActionResult, fd: FormData): Promise<Action
 export async function updateDeal(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   const s = await requireStaff();
   const id = String(fd.get("id"));
-  const fields = dealFields(fd);
-  if (!fields.title) return { error: "Bitte Firma bzw. Titel eingeben." };
-  const { error } = await s.supabase.from("deals").update(fields).eq("id", id);
+  const { title, ...rest } = dealFields(fd);
+  if (!title) return { error: "Bitte Firma bzw. Titel eingeben." };
+  const { error } = await s.supabase.from("deals").update({ ...rest, title }).eq("id", id);
   if (error) return fail(error);
   refresh();
   return { ok: true, message: "Gespeichert." };

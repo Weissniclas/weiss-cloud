@@ -1,4 +1,5 @@
 import "server-only";
+import type { Database } from "@weiss-cloud/db";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { supabaseEnv } from "@/lib/env";
 
@@ -8,7 +9,7 @@ import { supabaseEnv } from "@/lib/env";
  */
 export function createStatelessClient() {
   const { url, key } = supabaseEnv();
-  return createSupabaseClient(url, key, {
+  return createSupabaseClient<Database>(url, key, {
     auth: { persistSession: false, autoRefreshToken: false, flowType: "implicit" },
   });
 }
