@@ -24,7 +24,8 @@ Interne Plattform unserer Social-Media-Agentur. Gesamtplan: docs/MASTERPLAN.md
 - Keine Secrets im Code; neue Variablen in .env.example eintragen (ohne Wert)
 - Supabase-Secret-Key nur serverseitig, nie im Browser
 - Kleine, fokussierte Commits im Format feat:/fix:/chore:/db:
-- Vor jedem PR: pnpm lint && pnpm typecheck && pnpm build
+- Vor jedem PR: pnpm lint && pnpm typecheck && pnpm test && pnpm build
+- RLS-Änderungen immer mit Test in packages/db/test/rls.test.ts absichern (PGlite, kein Docker nötig)
 
 ## Befehle
 - pnpm dev            # Web-App lokal (braucht apps/web/.env.local)
