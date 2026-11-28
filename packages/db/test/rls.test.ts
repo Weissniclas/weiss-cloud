@@ -141,3 +141,35 @@ describe("sales pipeline", () => {
     expect(again.id).toBe(won.id);
   });
 });
+
+describe("data api grants", () => {
+  it("every public table is reachable for authenticated and closed for anon", async () => {
+    const rows = await one<{ relname: string; auth: boolean; anon: boolean; rls: boolean }>(`
+      select c.relname, c.relrowsecurity as rls,
+        has_table_privilege('authenticated', c.oid, 'select') as auth,
+        has_table_privilege('anon', c.oid, 'select') as anon
+      from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relkind = 'r'`);
+    expect(rows.length).toBeGreaterThan(10);
+    for (const r of rows) expect({ table: r.relname, rls: r.rls, auth: r.auth, anon: r.anon }).toEqual({ table: r.relname, rls: true, auth: true, anon: false });
+  });
+  it("anonymous visitors cannot read anything", async () => {
+    await expect(asUser(db, null, () => one("select * from public.clients"))).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe("function exposure", () => {
+  it("RLS helpers live outside the API schema and anon cannot execute any of our functions", async () => {
+    const rows = await one<{ schema: string; name: string; anon: boolean }>(`
+      select n.nspname as schema, p.proname as name, has_function_privilege('anon', p.oid, 'execute') as anon
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname in ('public', 'private')`);
+    const security = rows.filter((r) => ["is_team_member", "has_role", "is_client_of", "is_staff", "can_access_client", "shares_org_with", "handle_new_user"].includes(r.name));
+    expect(security.every((r) => r.schema === "private")).toBe(true);
+    expect(rows.filter((r) => r.anon)).toEqual([]);
+  });
+  it("new auth users still get a profile through the moved trigger function", async () => {
+    await createUser(db, "trigger@check.de");
+    expect(await one("select id from public.profiles where email = 'trigger@check.de'")).toHaveLength(1);
+  });
+});

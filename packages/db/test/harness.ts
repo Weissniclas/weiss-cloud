@@ -4,7 +4,9 @@ import { join } from "node:path";
 
 const MIGRATIONS = join(import.meta.dirname, "../../../supabase/migrations");
 
-// Minimal stand-in for what Supabase provides: auth schema, auth.uid(), API roles and grants.
+// Minimal stand-in for what Supabase provides: auth schema, auth.uid() and the API roles.
+// Like new Supabase projects, tables are NOT granted to anon/authenticated by default:
+// the migrations have to grant them, and the tests fail if they forget.
 const SUPABASE_STUB = `
   create role anon nologin;
   create role authenticated nologin;
@@ -14,8 +16,6 @@ const SUPABASE_STUB = `
     $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema auth to anon, authenticated;
   grant usage on schema public to anon, authenticated;
-  alter default privileges in schema public grant all on tables to anon, authenticated;
-  alter default privileges in schema public grant all on sequences to anon, authenticated;
 `;
 
 export async function createDb() {
