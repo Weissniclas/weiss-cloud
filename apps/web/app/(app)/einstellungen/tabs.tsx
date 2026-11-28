@@ -7,6 +7,7 @@ const TABS = [
   { href: "/einstellungen", label: "Team" },
   { href: "/einstellungen/pakete", label: "Pakete" },
   { href: "/einstellungen/sicherheit", label: "Sicherheit" },
+  { href: "/einstellungen/mac-sync", label: "Mac-Sync" },
 ];
 
 export function SettingsTabs() {
