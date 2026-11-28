@@ -1,26 +1,51 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* Clean white UI: dark mode only via an explicit .dark class (never set), so it stays white. */
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  /* Brand: electric violet */
+  --color-brand-50: #f5f2ff;
+  --color-brand-100: #ebe4ff;
+  --color-brand-200: #d7c9ff;
+  --color-brand-300: #b9a1ff;
+  --color-brand-400: #9a72ff;
+  --color-brand-500: #7c4dff;
+  --color-brand-600: #6a35f5;
+  --color-brand-700: #5726d9;
+
+  /* Pop accents */
+  --color-pop-pink: #ff3d8b;
+  --color-pop-cyan: #00b8f0;
+  --color-pop-lime: #9be01c;
+  --color-pop-orange: #ff8a00;
+  --color-pop-yellow: #ffc53d;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:root {
+  color-scheme: light;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: #ffffff;
+  color: #18181b;
   font-family: var(--font-geist-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--color-brand-200);
+}
+
+.brand-gradient {
+  background-image: linear-gradient(135deg, #7c4dff 0%, #ff3d8b 55%, #ff8a00 100%);
+}
+.brand-gradient-text {
+  background-image: linear-gradient(90deg, #6a35f5, #ff3d8b);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }

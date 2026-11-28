@@ -62,7 +62,7 @@ export function MfaSetup() {
   return (
     <div className="space-y-4 text-sm">
       {factors === null ? (
-        <p className="text-neutral-500">Lädt …</p>
+        <p className="text-zinc-500">Lädt …</p>
       ) : verified.length > 0 ? (
         <ul className="space-y-2">
           {verified.map((f) => (
@@ -73,7 +73,7 @@ export function MfaSetup() {
           ))}
         </ul>
       ) : (
-        <p className="text-amber-700 dark:text-amber-400">2FA ist noch nicht eingerichtet. Laut Masterplan ist es für alle Teammitglieder Pflicht.</p>
+        <p className="text-amber-700">2FA ist noch nicht eingerichtet. Laut Masterplan ist es für alle Teammitglieder Pflicht.</p>
       )}
 
       {enroll ? (
@@ -81,7 +81,7 @@ export function MfaSetup() {
           <p>1. Scanne den QR-Code mit einer Authenticator-App (z. B. 1Password, Google Authenticator, Authy).</p>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={enroll.qr} alt="QR-Code für die Authenticator-App" className="h-44 w-44 rounded bg-white p-2" />
-          <p className="text-xs text-neutral-500">Oder Schlüssel manuell eingeben: <code className="break-all">{enroll.secret}</code></p>
+          <p className="text-xs text-zinc-500">Oder Schlüssel manuell eingeben: <code className="break-all">{enroll.secret}</code></p>
           <p>2. Gib den 6-stelligen Code aus der App ein:</p>
           <div className="flex gap-2">
             <Input inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={(e) => setCode(e.target.value)} className="max-w-40 text-center tracking-[0.3em]" />

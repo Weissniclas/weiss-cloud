@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CalendarClock, Handshake, Target, TrendingUp, UserPlus } from "lucide-react";
 import { ButtonLink, Card, PageHeader, Stat } from "@/components/ui";
 import { daysAgoIso, formatCents, formatDate, todayBerlin } from "@/lib/format";
 import { requireStaff } from "@/lib/session";
@@ -36,19 +37,19 @@ export default async function SalesPage() {
     <div>
       <PageHeader title="Sales" description="Ziehe Deals zwischen den Spalten. Jeder offene Deal braucht einen nächsten Schritt." actions={<ButtonLink href="/sales/neu">Neuer Lead</ButtonLink>} />
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Pipeline (gewichtet)" value={formatCents(weighted)} hint={`${formatCents(total)} ungewichtet, pro Monat`} />
-        <Stat label="Offene Deals" value={deals.length} />
-        <Stat label="Neue Leads (7 Tage)" value={newThisWeek} />
-        <Stat label="Abschlussquote (90 Tage)" value={winRate == null ? "–" : `${winRate} %`} hint={`${won.length} gewonnen / ${closedDeals.length} entschieden`} />
+        <Stat icon={Target} accent="pink" label="Pipeline (gewichtet)" value={formatCents(weighted)} hint={`${formatCents(total)} ungewichtet, pro Monat`} />
+        <Stat icon={Handshake} accent="brand" label="Offene Deals" value={deals.length} />
+        <Stat icon={UserPlus} accent="cyan" label="Neue Leads (7 Tage)" value={newThisWeek} />
+        <Stat icon={TrendingUp} accent="lime" label="Abschlussquote (90 Tage)" value={winRate == null ? "–" : `${winRate} %`} hint={`${won.length} gewonnen / ${closedDeals.length} entschieden`} />
       </div>
 
       {due.length > 0 && (
-        <Card title={`Fällige Follow-ups (${due.length})`} className="mb-6 border-amber-300 dark:border-amber-800">
-          <ul className="divide-y divide-neutral-200 text-sm dark:divide-neutral-800">
+        <Card icon={CalendarClock} accent="orange" title={`Fällige Follow-ups (${due.length})`} className="mb-6">
+          <ul className="divide-y divide-zinc-200 text-sm">
             {due.map((d) => (
               <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <Link href={`/sales/${d.id}`} className="font-medium hover:underline">{d.title}</Link>
-                <span className={d.next_step_at && d.next_step_at < today ? "text-red-600" : "text-amber-700 dark:text-amber-400"}>
+                <span className={d.next_step_at && d.next_step_at < today ? "text-red-600" : "text-amber-700"}>
                   {d.next_step ?? "Kein nächster Schritt"} · {d.next_step_at ? formatDate(d.next_step_at) : "ohne Datum"}
                 </span>
               </li>
@@ -61,11 +62,11 @@ export default async function SalesPage() {
 
       {closedDeals.length > 0 && (
         <Card title="Entschieden (letzte 90 Tage)" className="mt-6">
-          <ul className="divide-y divide-neutral-200 text-sm dark:divide-neutral-800">
+          <ul className="divide-y divide-zinc-200 text-sm">
             {closedDeals.map((d) => (
               <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <Link href={`/sales/${d.id}`} className="hover:underline">{d.stage === "won" ? "✅" : "❌"} {d.title}</Link>
-                <span className="text-neutral-500">{d.stage === "lost" ? d.lost_reason : formatCents(d.value_cents)} · {formatDate(d.closed_at)}</span>
+                <span className="text-zinc-500">{d.stage === "lost" ? d.lost_reason : formatCents(d.value_cents)} · {formatDate(d.closed_at)}</span>
               </li>
             ))}
           </ul>

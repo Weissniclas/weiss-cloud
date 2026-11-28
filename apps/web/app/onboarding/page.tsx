@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { AuthShell } from "@/components/auth-shell";
 import { OnboardingForm } from "./onboarding-form";
 
 export const metadata = { title: "Willkommen" };
@@ -17,34 +18,24 @@ async function OnboardingContent() {
   const { data: canBootstrap } = await supabase.rpc("can_bootstrap");
   if (!canBootstrap) {
     return (
-      <>
-        <h1 className="mb-1 text-xl font-semibold">Kein Zugang</h1>
-        <p className="mb-6 text-sm text-neutral-500">
-          {auth.user.email} gehört noch zu keinem Team. Bitte lass dich von einem Admin einladen und melde dich danach erneut an.
-        </p>
+      <AuthShell title="Kein Zugang" subtitle={`${auth.user.email} gehört noch zu keinem Team. Bitte lass dich von einem Admin einladen und melde dich danach erneut an.`}>
         <form action="/auth/signout" method="post">
-          <button className="text-sm underline">Abmelden</button>
+          <button className="text-sm font-medium text-brand-600 hover:text-brand-700">Abmelden</button>
         </form>
-      </>
+      </AuthShell>
     );
   }
   return (
-    <>
-      <h1 className="mb-1 text-xl font-semibold">Willkommen</h1>
-      <p className="mb-6 text-sm text-neutral-500">Leg deine Agentur an. Du wirst automatisch Owner.</p>
+    <AuthShell title="Willkommen 👋" subtitle="Leg deine Agentur an. Du wirst automatisch Owner.">
       <OnboardingForm />
-    </>
+    </AuthShell>
   );
 }
 
 export default function OnboardingPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center px-4">
-      <div className="w-full max-w-sm rounded-xl border border-neutral-200 p-6 dark:border-neutral-800">
-        <Suspense fallback={<p className="text-sm text-neutral-500">Lädt …</p>}>
-          <OnboardingContent />
-        </Suspense>
-      </div>
-    </main>
+    <Suspense fallback={<main className="flex min-h-screen items-center justify-center text-sm text-zinc-400">Lädt …</main>}>
+      <OnboardingContent />
+    </Suspense>
   );
 }

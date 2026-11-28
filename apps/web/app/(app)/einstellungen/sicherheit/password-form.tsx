@@ -28,7 +28,7 @@ export function PasswordForm() {
       <Input name="password" type="password" autoComplete="new-password" placeholder="Neues Passwort (min. 10 Zeichen)" required />
       <Input name="confirm" type="password" autoComplete="new-password" placeholder="Wiederholen" required />
       <div><Button type="submit" disabled={pending}>{pending ? "Speichere …" : "Passwort ändern"}</Button></div>
-      {msg && <p className={msg.ok ? "text-emerald-600" : "text-red-600"}>{msg.text}</p>}
+      {msg && <p className={msg.ok ? "text-lime-600" : "text-red-600"}>{msg.text}</p>}
     </form>
   );
 }

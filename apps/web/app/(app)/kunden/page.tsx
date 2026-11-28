@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Users } from "lucide-react";
 import { Badge, ButtonLink, Empty, Input, PageHeader, Select } from "@/components/ui";
 import { CLIENT_STATUS } from "@/lib/labels";
 import { formatCents } from "@/lib/format";
@@ -57,15 +58,15 @@ export default async function ClientsPage({ searchParams }: PageProps<"/kunden">
           <option value="">Alle Status</option>
           {Object.entries(CLIENT_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
         </Select>
-        <button className="rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700">Filtern</button>
+        <button className="rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm font-medium shadow-xs hover:bg-zinc-50">Filtern</button>
       </form>
 
       {clients.length === 0 ? (
-        <Empty>{q || status ? "Keine Kunden gefunden." : "Noch keine Kunden. Leg den ersten an oder importiere eine CSV."}</Empty>
+        <Empty icon={Users}>{q || status ? "Keine Kunden gefunden." : "Noch keine Kunden. Leg den ersten an oder importiere eine CSV."}</Empty>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-950">
+        <div className="overflow-x-auto rounded-2xl border border-zinc-200/80 bg-white shadow-[0_1px_2px_rgba(24,24,27,0.04)]">
           <table className="w-full min-w-[560px] text-sm">
-            <thead className="border-b border-neutral-200 text-left text-xs uppercase tracking-wide text-neutral-500 dark:border-neutral-800">
+            <thead className="border-b border-zinc-100 bg-zinc-50/60 text-left text-xs font-medium text-zinc-500">
               <tr>
                 <th className="px-4 py-3 font-medium">Name</th>
                 <th className="px-4 py-3 font-medium">Status</th>
@@ -74,15 +75,15 @@ export default async function ClientsPage({ searchParams }: PageProps<"/kunden">
                 {s.isStaff && <th className="px-4 py-3 text-right font-medium">Retainer</th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800">
+            <tbody className="divide-y divide-zinc-100">
               {clients.map((c) => {
                 const p = progress.get(c.id);
                 return (
-                  <tr key={c.id} className="hover:bg-neutral-50 dark:hover:bg-neutral-900">
-                    <td className="px-4 py-3 font-medium"><Link href={`/kunden/${c.id}`} className="hover:underline">{c.name}</Link></td>
+                  <tr key={c.id} className="transition hover:bg-brand-50/40">
+                    <td className="px-4 py-3.5 font-medium"><Link href={`/kunden/${c.id}`} className="flex items-center gap-3 hover:text-brand-700"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-50 text-xs font-semibold text-pop-cyan">{c.name.slice(0, 2).toUpperCase()}</span>{c.name}</Link></td>
                     <td className="px-4 py-3"><Badge tone={CLIENT_STATUS[c.status].tone}>{CLIENT_STATUS[c.status].label}</Badge></td>
-                    <td className="px-4 py-3 text-neutral-500">{c.industry ?? "–"}</td>
-                    <td className="px-4 py-3 text-neutral-500">{p ? `${p.done}/${p.total}` : "–"}</td>
+                    <td className="px-4 py-3 text-zinc-500">{c.industry ?? "–"}</td>
+                    <td className="px-4 py-3 text-zinc-500">{p ? `${p.done}/${p.total}` : "–"}</td>
                     {s.isStaff && <td className="px-4 py-3 text-right tabular-nums">{retainer.has(c.id) ? formatCents(retainer.get(c.id)) : "–"}</td>}
                   </tr>
                 );

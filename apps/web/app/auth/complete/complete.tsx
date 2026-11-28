@@ -35,6 +35,6 @@ export function CompleteLogin() {
       <a href="/login" className="underline">Neuen Login-Link anfordern</a>
     </div>
   ) : (
-    <p className="text-sm text-neutral-500">Du wirst angemeldet …</p>
+    <p className="text-sm text-zinc-500">Du wirst angemeldet …</p>
   );
 }

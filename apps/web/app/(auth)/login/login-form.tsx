@@ -16,7 +16,7 @@ export function LoginForm() {
   const next = params.get("next") ?? "";
 
   if (mode === "link" && linkState.status === "sent") {
-    return <p className="rounded-lg bg-emerald-50 p-4 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">{linkState.message}</p>;
+    return <p className="rounded-2xl bg-lime-50 p-4 text-sm text-lime-800 ring-1 ring-lime-200">{linkState.message}</p>;
   }
 
   const state = mode === "password" ? pwState : linkState;
@@ -24,13 +24,13 @@ export function LoginForm() {
     <div className="flex flex-col gap-4">
       <form action={mode === "password" ? pwAction : linkAction} className="flex flex-col gap-3">
         <input type="hidden" name="next" value={next} />
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">E-Mail</span>
+        <label className="flex flex-col gap-1.5 text-sm">
+          <span className="font-medium text-zinc-700">E-Mail</span>
           <Input name="email" type="email" required autoComplete="email" placeholder="du@agentur.de" />
         </label>
         {mode === "password" && (
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Passwort</span>
+          <label className="flex flex-col gap-1.5 text-sm">
+            <span className="font-medium text-zinc-700">Passwort</span>
             <Input name="password" type="password" required autoComplete="current-password" />
           </label>
         )}
@@ -44,7 +44,7 @@ export function LoginForm() {
       <button
         type="button"
         onClick={() => setMode(mode === "password" ? "link" : "password")}
-        className="text-center text-sm text-neutral-500 underline-offset-4 hover:underline"
+        className="text-center text-sm font-medium text-brand-600 hover:text-brand-700"
       >
         {mode === "password" ? "Stattdessen Login-Link per E-Mail" : "Mit Passwort anmelden"}
       </button>

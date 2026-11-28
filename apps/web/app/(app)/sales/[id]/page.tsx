@@ -23,7 +23,7 @@ export default async function DealPage({ params }: PageProps<"/sales/[id]">) {
 
   return (
     <div className="max-w-5xl">
-      <p className="mb-2 text-sm"><Link href="/sales" className="text-neutral-500 hover:underline">← Sales</Link></p>
+      <p className="mb-2 text-sm"><Link href="/sales" className="text-zinc-500 hover:underline">← Sales</Link></p>
       <PageHeader
         title={deal.title}
         description={
@@ -53,7 +53,7 @@ export default async function DealPage({ params }: PageProps<"/sales/[id]">) {
             <Card title="Abschluss">
               <form action={moveDealForm} className="mb-4 flex gap-2">
                 <input type="hidden" name="id" value={deal.id} />
-                <select name="stage" defaultValue={deal.stage} className="flex-1 rounded-md border border-neutral-300 bg-transparent px-2 py-2 text-sm dark:border-neutral-700">
+                <select name="stage" defaultValue={deal.stage} className="flex-1 rounded-md border border-zinc-300 bg-transparent px-2 py-2 text-sm">
                   {OPEN_STAGES.map((st) => <option key={st.key} value={st.key}>{st.label}</option>)}
                 </select>
                 <SubmitButton variant="secondary">Phase setzen</SubmitButton>
@@ -62,7 +62,7 @@ export default async function DealPage({ params }: PageProps<"/sales/[id]">) {
                 <input type="hidden" name="id" value={deal.id} />
                 <ConfirmSubmit variant="secondary" message="Deal als gewonnen markieren? Kunde, Vertrag und Onboarding-Checkliste werden automatisch angelegt.">✅ Gewonnen → Kunde anlegen</ConfirmSubmit>
               </form>
-              <ActionForm action={markLost} className="flex flex-col gap-2 border-t border-neutral-200 pt-4 dark:border-neutral-800">
+              <ActionForm action={markLost} className="flex flex-col gap-2 border-t border-zinc-200 pt-4">
                 <input type="hidden" name="id" value={deal.id} />
                 <Textarea name="lost_reason" rows={2} placeholder="Grund (zu teuer, Timing, Konkurrenz …)" />
                 <div><SubmitButton variant="danger">Als verloren markieren</SubmitButton></div>
@@ -74,13 +74,13 @@ export default async function DealPage({ params }: PageProps<"/sales/[id]">) {
               {deal.stage === "lost" && (
                 <form action={reopenDeal}><input type="hidden" name="id" value={deal.id} /><SubmitButton variant="secondary">Wieder öffnen</SubmitButton></form>
               )}
-              {deal.stage === "won" && <p className="text-sm text-neutral-500">Gewonnen am {formatDateTime(deal.closed_at)}.</p>}
+              {deal.stage === "won" && <p className="text-sm text-zinc-500">Gewonnen am {formatDateTime(deal.closed_at)}.</p>}
             </Card>
           )}
           <Card title="Verlauf">
             <ol className="space-y-2 text-sm">
               {((activities ?? []) as Activity[]).map((a) => (
-                <li key={a.id}><p>{a.summary}</p><p className="text-xs text-neutral-500">{formatDateTime(a.created_at)}</p></li>
+                <li key={a.id}><p>{a.summary}</p><p className="text-xs text-zinc-500">{formatDateTime(a.created_at)}</p></li>
               ))}
             </ol>
           </Card>

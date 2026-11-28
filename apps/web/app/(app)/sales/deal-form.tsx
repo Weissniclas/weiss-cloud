@@ -29,7 +29,7 @@ export function DealForm({ deal, packages, defaultNextStepAt }: { deal?: Deal; p
         {deal && <Field label="Wahrscheinlichkeit (%)"><Input name="probability" type="number" min={0} max={100} defaultValue={deal.probability} /></Field>}
         <Field label="Erwarteter Abschluss"><Input name="expected_close_date" type="date" defaultValue={deal?.expected_close_date ?? ""} /></Field>
       </div>
-      <div className="grid gap-3 rounded-lg bg-amber-50 p-3 sm:grid-cols-[1fr_auto] dark:bg-amber-950/40">
+      <div className="grid gap-3 rounded-lg bg-amber-50 p-3 sm:grid-cols-[1fr_auto]">
         <Field label="Nächster Schritt"><Input name="next_step" defaultValue={deal?.next_step ?? ""} placeholder="Erstgespräch vereinbaren" /></Field>
         <Field label="Am"><Input name="next_step_at" type="date" required defaultValue={deal?.next_step_at ?? defaultNextStepAt ?? ""} /></Field>
       </div>

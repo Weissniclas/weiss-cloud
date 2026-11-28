@@ -45,7 +45,7 @@ export default async function ClientPage({ params }: PageProps<"/kunden/[id]">) 
 
   return (
     <div className="max-w-6xl">
-      <p className="mb-2 text-sm"><Link href="/kunden" className="text-neutral-500 hover:underline">← Kunden</Link></p>
+      <p className="mb-2 text-sm"><Link href="/kunden" className="text-zinc-500 hover:underline">← Kunden</Link></p>
       <PageHeader
         title={client.name}
         description={
@@ -71,11 +71,11 @@ export default async function ClientPage({ params }: PageProps<"/kunden/[id]">) 
           {s.isStaff && (
             <Card title="Stammdaten">
               <details>
-                <summary className="cursor-pointer text-sm text-neutral-500">Bearbeiten</summary>
+                <summary className="cursor-pointer text-sm text-zinc-500">Bearbeiten</summary>
                 <div className="mt-3"><ClientForm client={client} /></div>
               </details>
               {s.isAdmin && (
-                <form action={deleteClientAction} className="mt-4 border-t border-neutral-200 pt-3 dark:border-neutral-800">
+                <form action={deleteClientAction} className="mt-4 border-t border-zinc-200 pt-3">
                   <input type="hidden" name="client_id" value={id} />
                   <ConfirmSubmit message={`${client.name} mit allen Daten unwiderruflich löschen?`}>Kunde löschen</ConfirmSubmit>
                 </form>

@@ -30,7 +30,7 @@ export function ActionForm({
     <form ref={ref} action={formAction} className={className}>
       {children}
       {state.error && <p className="mt-2 text-sm text-red-600">{state.error}</p>}
-      {state.ok && state.message && <p className="mt-2 text-sm text-emerald-600">{state.message}</p>}
+      {state.ok && state.message && <p className="mt-2 text-sm text-lime-600">{state.message}</p>}
     </form>
   );
 }

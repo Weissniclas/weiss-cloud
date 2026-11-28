@@ -15,18 +15,18 @@ export function ContractCard({ clientId, contract, packages }: { clientId: strin
     <Card title="Vertrag" actions={contract && <Badge tone={contract.status === "active" ? "green" : "neutral"}>{contract.status === "active" ? "aktiv" : contract.status === "draft" ? "Entwurf" : "beendet"}</Badge>}>
       {contract ? (
         <dl className="mb-3 grid grid-cols-2 gap-2 text-sm">
-          <dt className="text-neutral-500">Retainer</dt><dd className="text-right font-semibold tabular-nums">{formatCents(contract.monthly_retainer_cents)} / Monat</dd>
-          <dt className="text-neutral-500">Paket</dt><dd className="text-right">{packages.find((p) => p.id === contract.package_id)?.name ?? "individuell"}</dd>
-          <dt className="text-neutral-500">Laufzeit</dt><dd className="text-right">{formatDate(contract.start_date)} – {contract.end_date ? formatDate(contract.end_date) : "unbefristet"}</dd>
-          <dt className="text-neutral-500">Kündigungsfrist</dt><dd className="text-right">{contract.notice_period_days != null ? `${contract.notice_period_days} Tage` : "–"}</dd>
-          <dt className="col-span-2 text-neutral-500">Leistungsumfang</dt>
+          <dt className="text-zinc-500">Retainer</dt><dd className="text-right font-semibold tabular-nums">{formatCents(contract.monthly_retainer_cents)} / Monat</dd>
+          <dt className="text-zinc-500">Paket</dt><dd className="text-right">{packages.find((p) => p.id === contract.package_id)?.name ?? "individuell"}</dd>
+          <dt className="text-zinc-500">Laufzeit</dt><dd className="text-right">{formatDate(contract.start_date)} – {contract.end_date ? formatDate(contract.end_date) : "unbefristet"}</dd>
+          <dt className="text-zinc-500">Kündigungsfrist</dt><dd className="text-right">{contract.notice_period_days != null ? `${contract.notice_period_days} Tage` : "–"}</dd>
+          <dt className="col-span-2 text-zinc-500">Leistungsumfang</dt>
           <dd className="col-span-2">{deliverablesText(contract.deliverables)}</dd>
         </dl>
       ) : (
-        <p className="mb-3 text-sm text-neutral-500">Noch kein Vertrag hinterlegt.</p>
+        <p className="mb-3 text-sm text-zinc-500">Noch kein Vertrag hinterlegt.</p>
       )}
       <details open={!contract}>
-        <summary className="cursor-pointer text-sm text-neutral-500">{contract ? "Bearbeiten" : "Vertrag anlegen"}</summary>
+        <summary className="cursor-pointer text-sm text-zinc-500">{contract ? "Bearbeiten" : "Vertrag anlegen"}</summary>
         <ActionForm action={saveContract} className="mt-3 flex flex-col gap-3">
           <Hidden clientId={clientId} />
           {contract && <input type="hidden" name="contract_id" value={contract.id} />}
@@ -67,7 +67,7 @@ export function DeliveryCard({ agreed, delivered }: { agreed: Deliverables; deli
   return (
     <Card title="Leistungen diesen Monat">
       {keys.length === 0 ? (
-        <p className="text-sm text-neutral-500">Kein Leistungsumfang im Vertrag hinterlegt.</p>
+        <p className="text-sm text-zinc-500">Kein Leistungsumfang im Vertrag hinterlegt.</p>
       ) : (
         <ul className="space-y-3">
           {keys.map((k) => {
@@ -76,16 +76,16 @@ export function DeliveryCard({ agreed, delivered }: { agreed: Deliverables; deli
             const pct = Math.min(100, Math.round((done / target) * 100));
             return (
               <li key={k} className="text-sm">
-                <div className="mb-1 flex justify-between"><span>{DELIVERABLE_LABELS[k]}</span><span className="tabular-nums text-neutral-500">{done} / {target}</span></div>
-                <div className="h-2 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
-                  <div className={`h-full rounded-full ${pct >= 100 ? "bg-emerald-500" : "bg-neutral-900 dark:bg-neutral-200"}`} style={{ width: `${pct}%` }} />
+                <div className="mb-1 flex justify-between"><span>{DELIVERABLE_LABELS[k]}</span><span className="tabular-nums text-zinc-500">{done} / {target}</span></div>
+                <div className="h-2 overflow-hidden rounded-full bg-zinc-100">
+                  <div className={`h-full rounded-full ${pct >= 100 ? "bg-pop-lime" : "brand-gradient"}`} style={{ width: `${pct}%` }} />
                 </div>
               </li>
             );
           })}
         </ul>
       )}
-      <p className="mt-3 text-xs text-neutral-500">Gezählt werden veröffentlichte Posts aus dem Content-Modul (ab Phase 2).</p>
+      <p className="mt-3 text-xs text-zinc-500">Gezählt werden veröffentlichte Posts aus dem Content-Modul (ab Phase 2).</p>
     </Card>
   );
 }
@@ -98,17 +98,17 @@ export function ContactsCard({ clientId, contacts }: { clientId: string; contact
           <li key={c.id} className="flex items-start justify-between gap-2 text-sm">
             <div className="min-w-0">
               <p className="font-medium">{c.name} {c.is_primary && <Badge tone="blue">Haupt</Badge>}</p>
-              {c.position && <p className="text-neutral-500">{c.position}</p>}
-              {c.email && <a href={`mailto:${c.email}`} className="block truncate text-neutral-600 hover:underline dark:text-neutral-400">{c.email}</a>}
-              {c.phone && <a href={`tel:${c.phone}`} className="block text-neutral-600 hover:underline dark:text-neutral-400">{c.phone}</a>}
+              {c.position && <p className="text-zinc-500">{c.position}</p>}
+              {c.email && <a href={`mailto:${c.email}`} className="block truncate text-zinc-600 hover:underline">{c.email}</a>}
+              {c.phone && <a href={`tel:${c.phone}`} className="block text-zinc-600 hover:underline">{c.phone}</a>}
             </div>
             <form action={deleteContact}><input type="hidden" name="id" value={c.id} /><SubmitButton variant="ghost">×</SubmitButton></form>
           </li>
         ))}
-        {contacts.length === 0 && <li className="text-sm text-neutral-500">Noch keine Ansprechpartner.</li>}
+        {contacts.length === 0 && <li className="text-sm text-zinc-500">Noch keine Ansprechpartner.</li>}
       </ul>
       <details>
-        <summary className="cursor-pointer text-sm text-neutral-500">Ansprechpartner hinzufügen</summary>
+        <summary className="cursor-pointer text-sm text-zinc-500">Ansprechpartner hinzufügen</summary>
         <ActionForm action={addContact} resetOnSuccess className="mt-3 flex flex-col gap-2">
           <Hidden clientId={clientId} />
           <Input name="name" required placeholder="Name" />
@@ -130,14 +130,14 @@ export function BrandKitCard({ clientId, kit }: { clientId: string; kit: BrandKi
         <div className="mb-3 flex flex-wrap gap-2">
           {kit.colors.map((c) => (
             <span key={c} className="flex items-center gap-1 text-xs">
-              <span className="h-5 w-5 rounded border border-neutral-300 dark:border-neutral-700" style={{ background: /^#[0-9a-f]{3,8}$/i.test(c) ? c : undefined }} />
+              <span className="h-5 w-5 rounded border border-zinc-300" style={{ background: /^#[0-9a-f]{3,8}$/i.test(c) ? c : undefined }} />
               {c}
             </span>
           ))}
         </div>
       )}
       <details>
-        <summary className="cursor-pointer text-sm text-neutral-500">Bearbeiten</summary>
+        <summary className="cursor-pointer text-sm text-zinc-500">Bearbeiten</summary>
         <ActionForm action={saveBrandKit} className="mt-3 flex flex-col gap-3">
           <Hidden clientId={clientId} />
           <Field label="Farben" hint="Hex-Werte, durch Komma getrennt"><Input name="colors" defaultValue={kit?.colors.join(", ")} placeholder="#0F172A, #F59E0B" /></Field>
@@ -150,7 +150,7 @@ export function BrandKitCard({ clientId, kit }: { clientId: string; kit: BrandKi
           <div><SubmitButton>Speichern</SubmitButton></div>
         </ActionForm>
       </details>
-      {kit?.tone_of_voice && <p className="mt-3 text-sm"><span className="text-neutral-500">Tonalität:</span> {kit.tone_of_voice}</p>}
+      {kit?.tone_of_voice && <p className="mt-3 text-sm"><span className="text-zinc-500">Tonalität:</span> {kit.tone_of_voice}</p>}
     </Card>
   );
 }
@@ -158,23 +158,23 @@ export function BrandKitCard({ clientId, kit }: { clientId: string; kit: BrandKi
 export function OnboardingCard({ clientId, tasks }: { clientId: string; tasks: OnboardingTask[] }) {
   const done = tasks.filter((t) => t.done).length;
   return (
-    <Card title="Onboarding-Checkliste" actions={tasks.length > 0 && <span className="text-xs text-neutral-500">{done}/{tasks.length} erledigt</span>}>
+    <Card title="Onboarding-Checkliste" actions={tasks.length > 0 && <span className="text-xs text-zinc-500">{done}/{tasks.length} erledigt</span>}>
       <ul className="mb-3 space-y-1">
         {tasks.map((t) => (
           <li key={t.id} className="group flex items-center gap-2 text-sm">
             <form action={toggleTask}>
               <input type="hidden" name="id" value={t.id} />
               <input type="hidden" name="done" value={String(!t.done)} />
-              <button aria-label={t.done ? "Als offen markieren" : "Als erledigt markieren"} className={`flex h-5 w-5 items-center justify-center rounded border ${t.done ? "border-emerald-500 bg-emerald-500 text-white" : "border-neutral-400"}`}>
+              <button aria-label={t.done ? "Als offen markieren" : "Als erledigt markieren"} className={`flex h-5 w-5 items-center justify-center rounded-md border text-xs ${t.done ? "border-brand-600 bg-brand-600 text-white" : "border-zinc-300 hover:border-brand-400"}`}>
                 {t.done && "✓"}
               </button>
             </form>
-            <span className={`flex-1 ${t.done ? "text-neutral-400 line-through" : ""}`}>{t.title}</span>
-            {t.due_date && <span className="text-xs text-neutral-500">{formatDate(t.due_date)}</span>}
-            <form action={deleteTask} className="opacity-0 group-hover:opacity-100"><input type="hidden" name="id" value={t.id} /><button className="text-neutral-400 hover:text-red-600" aria-label="Löschen">×</button></form>
+            <span className={`flex-1 ${t.done ? "text-zinc-400 line-through" : ""}`}>{t.title}</span>
+            {t.due_date && <span className="text-xs text-zinc-500">{formatDate(t.due_date)}</span>}
+            <form action={deleteTask} className="opacity-0 group-hover:opacity-100"><input type="hidden" name="id" value={t.id} /><button className="text-zinc-400 hover:text-red-600" aria-label="Löschen">×</button></form>
           </li>
         ))}
-        {tasks.length === 0 && <li className="text-sm text-neutral-500">Keine Aufgaben.</li>}
+        {tasks.length === 0 && <li className="text-sm text-zinc-500">Keine Aufgaben.</li>}
       </ul>
       <ActionForm action={addTask} resetOnSuccess className="flex gap-2">
         <Hidden clientId={clientId} />
@@ -196,9 +196,9 @@ export function NotesCard({ clientId, notes, names, userId }: { clientId: string
       </ActionForm>
       <ul className="space-y-3">
         {notes.map((n) => (
-          <li key={n.id} className="rounded-lg bg-neutral-50 p-3 text-sm dark:bg-neutral-900">
+          <li key={n.id} className="rounded-lg bg-zinc-50 p-3 text-sm">
             <p className="whitespace-pre-wrap">{n.body}</p>
-            <div className="mt-2 flex items-center justify-between text-xs text-neutral-500">
+            <div className="mt-2 flex items-center justify-between text-xs text-zinc-500">
               <span>{names.get(n.author_id ?? "") ?? "Unbekannt"} · {formatDateTime(n.created_at)}</span>
               {n.author_id === userId && (
                 <form action={deleteNote}><input type="hidden" name="id" value={n.id} /><button className="hover:text-red-600">Löschen</button></form>
@@ -215,14 +215,14 @@ export function TimelineCard({ activities, names }: { activities: Activity[]; na
   return (
     <Card title="Timeline">
       {activities.length === 0 ? (
-        <p className="text-sm text-neutral-500">Noch keine Aktivitäten.</p>
+        <p className="text-sm text-zinc-500">Noch keine Aktivitäten.</p>
       ) : (
-        <ol className="space-y-3 border-l border-neutral-200 pl-4 dark:border-neutral-800">
+        <ol className="space-y-3 border-l border-zinc-200 pl-4">
           {activities.map((a) => (
             <li key={a.id} className="relative text-sm">
-              <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-neutral-400" />
+              <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-zinc-400" />
               <p>{a.summary}</p>
-              <p className="text-xs text-neutral-500">{names.get(a.actor_id ?? "") ?? "System"} · {formatDateTime(a.created_at)}</p>
+              <p className="text-xs text-zinc-500">{names.get(a.actor_id ?? "") ?? "System"} · {formatDateTime(a.created_at)}</p>
             </li>
           ))}
         </ol>
@@ -235,7 +235,7 @@ export function AssignmentsCard({ clientId, freelancers, assigned }: { clientId:
   return (
     <Card title="Freelancer-Zugriff">
       {freelancers.length === 0 ? (
-        <p className="text-sm text-neutral-500">Keine Freelancer im Team. Teammitglieder sehen alle Kunden.</p>
+        <p className="text-sm text-zinc-500">Keine Freelancer im Team. Teammitglieder sehen alle Kunden.</p>
       ) : (
         <ul className="space-y-2">
           {freelancers.map((f) => {

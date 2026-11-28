@@ -14,7 +14,7 @@ export default function Page() {
       <p><Todo>Geschäftsführer/Inhaber</Todo></p>
       <h2>Registereintrag & Umsatzsteuer</h2>
       <p>Registergericht: <Todo>falls vorhanden</Todo> · Registernummer: <Todo>falls vorhanden</Todo><br />USt-IdNr.: <Todo>USt-IdNr.</Todo></p>
-      <p className="text-xs text-neutral-500">Vorlage, bitte von Datenschutz-/Rechtsberatung prüfen lassen.</p>
+      <p className="text-xs text-zinc-500">Vorlage, bitte von Datenschutz-/Rechtsberatung prüfen lassen.</p>
     </>
   );
 }

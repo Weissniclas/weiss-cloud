@@ -18,10 +18,10 @@ export function ImportForm() {
       <div><SubmitButton>Importieren</SubmitButton></div>
       {state.error && <p className="text-sm text-red-600">{state.error}</p>}
       {state.ok && (
-        <div className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+        <div className="rounded-md bg-lime-50 p-3 text-sm text-lime-800">
           <p>{state.imported} Kunden importiert.</p>
           {state.skipped && state.skipped.length > 0 && (
-            <ul className="mt-2 list-disc pl-5 text-amber-800 dark:text-amber-300">
+            <ul className="mt-2 list-disc pl-5 text-amber-800">
               {state.skipped.map((s) => <li key={s}>{s}</li>)}
             </ul>
           )}

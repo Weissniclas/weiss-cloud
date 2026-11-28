@@ -48,7 +48,7 @@ export default async function TeamPage() {
       </div>
 
       <Card title={`Team (${members?.length ?? 0})`}>
-        <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
+        <ul className="divide-y divide-zinc-200">
           {(members ?? []).map((m) => {
             const p = byId.get(m.user_id);
             const editable = s.isAdmin && m.user_id !== s.userId && m.role !== "owner" && (s.role === "owner" || m.role !== "admin");
@@ -56,7 +56,7 @@ export default async function TeamPage() {
               <li key={m.user_id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{p?.full_name ?? p?.email ?? "Unbekannt"}</p>
-                  <p className="truncate text-xs text-neutral-500">{p?.email} · seit {formatDate(m.created_at)}</p>
+                  <p className="truncate text-xs text-zinc-500">{p?.email} · seit {formatDate(m.created_at)}</p>
                 </div>
                 {editable ? (
                   <div className="flex items-center gap-2">
@@ -99,10 +99,10 @@ export default async function TeamPage() {
             <SubmitButton>Einladen</SubmitButton>
           </ActionForm>
           {(invites ?? []).length > 0 && (
-            <ul className="mt-4 divide-y divide-neutral-200 border-t border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800">
+            <ul className="mt-4 divide-y divide-zinc-200 border-t border-zinc-200">
               {(invites ?? []).map((i) => (
                 <li key={i.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-                  <span className="min-w-0 truncate">{i.email} <span className="text-neutral-500">· {ROLE_LABELS[i.role as MemberRole]} · eingeladen {formatDate(i.created_at)}</span></span>
+                  <span className="min-w-0 truncate">{i.email} <span className="text-zinc-500">· {ROLE_LABELS[i.role as MemberRole]} · eingeladen {formatDate(i.created_at)}</span></span>
                   <form action={revokeInvitation}>
                     <input type="hidden" name="id" value={i.id} />
                     <SubmitButton variant="ghost">Zurückziehen</SubmitButton>

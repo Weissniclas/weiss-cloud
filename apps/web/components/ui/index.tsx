@@ -1,17 +1,19 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
 import type { Tone } from "@/lib/labels";
+import { ACCENT, type Accent } from "@/lib/accents";
 
-const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
+export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
 const field =
-  "w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-900 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-950 dark:focus:border-neutral-300";
+  "w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-zinc-900 shadow-xs outline-none transition placeholder:text-zinc-400 hover:border-zinc-300 focus:border-brand-400 focus:ring-4 focus:ring-brand-100 disabled:opacity-60";
 
 export function Input(props: ComponentProps<"input">) {
   return <input {...props} className={cx(field, props.className)} />;
 }
 export function Textarea(props: ComponentProps<"textarea">) {
-  return <textarea rows={3} {...props} className={cx(field, props.className)} />;
+  return <textarea rows={3} {...props} className={cx(field, "leading-relaxed", props.className)} />;
 }
 export function Select(props: ComponentProps<"select">) {
   return <select {...props} className={cx(field, "pr-8", props.className)} />;
@@ -19,21 +21,22 @@ export function Select(props: ComponentProps<"select">) {
 
 export function Field({ label, children, hint, className }: { label: string; children: ReactNode; hint?: string; className?: string }) {
   return (
-    <label className={cx("flex flex-col gap-1 text-sm", className)}>
-      <span className="font-medium text-neutral-700 dark:text-neutral-300">{label}</span>
+    <label className={cx("flex flex-col gap-1.5 text-sm", className)}>
+      <span className="font-medium text-zinc-700">{label}</span>
       {children}
-      {hint && <span className="text-xs text-neutral-500">{hint}</span>}
+      {hint && <span className="text-xs text-zinc-400">{hint}</span>}
     </label>
   );
 }
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
-const buttonBase = "inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition disabled:opacity-60";
+const buttonBase =
+  "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60";
 const variants: Record<Variant, string> = {
-  primary: "bg-neutral-900 text-white hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200",
-  secondary: "border border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900",
-  ghost: "text-neutral-600 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-900",
-  danger: "text-red-600 hover:bg-red-50 dark:hover:bg-red-950",
+  primary: "bg-brand-600 text-white shadow-sm shadow-brand-600/25 hover:bg-brand-700",
+  secondary: "border border-zinc-200 bg-white text-zinc-800 shadow-xs hover:border-zinc-300 hover:bg-zinc-50",
+  ghost: "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900",
+  danger: "text-red-600 hover:bg-red-50",
 };
 export function buttonClass(variant: Variant = "primary", className?: string) {
   return cx(buttonBase, variants[variant], className);
@@ -45,12 +48,19 @@ export function ButtonLink({ variant = "primary", className, ...props }: Compone
   return <Link {...props} className={buttonClass(variant, className)} />;
 }
 
-export function Card({ title, actions, children, className }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
+export function Card({
+  title, actions, children, className, icon: Icon, accent = "brand",
+}: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; icon?: LucideIcon; accent?: Accent }) {
   return (
-    <section className={cx("rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-950", className)}>
+    <section className={cx("rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(24,24,27,0.04)]", className)}>
       {(title || actions) && (
-        <div className="mb-3 flex items-center justify-between gap-2">
-          {title && <h2 className="text-sm font-semibold">{title}</h2>}
+        <div className="mb-4 flex items-center justify-between gap-2">
+          {title && (
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-zinc-900">
+              {Icon && <span className={cx("flex h-7 w-7 items-center justify-center rounded-lg", ACCENT[accent].chip)}><Icon size={15} strokeWidth={2.2} /></span>}
+              {title}
+            </h2>
+          )}
           {actions}
         </div>
       )}
@@ -60,38 +70,48 @@ export function Card({ title, actions, children, className }: { title?: ReactNod
 }
 
 const tones: Record<Tone, string> = {
-  neutral: "bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300",
-  green: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
-  blue: "bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300",
-  amber: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
-  red: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
+  neutral: "bg-zinc-100 text-zinc-700",
+  green: "bg-lime-100 text-lime-800",
+  blue: "bg-sky-100 text-sky-700",
+  amber: "bg-amber-100 text-amber-800",
+  red: "bg-pink-100 text-pink-700",
 };
 export function Badge({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) {
-  return <span className={cx("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium", tones[tone])}>{children}</span>;
+  return <span className={cx("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium", tones[tone])}>{children}</span>;
 }
 
-export function PageHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
+export function PageHeader({ title, description, actions, eyebrow }: { title: string; description?: ReactNode; actions?: ReactNode; eyebrow?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="text-2xl font-semibold">{title}</h1>
-        {description && <p className="mt-1 text-sm text-neutral-500">{description}</p>}
+        {eyebrow && <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-brand-600">{eyebrow}</p>}
+        <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-zinc-950">{title}</h1>
+        {description && <div className="mt-1.5 text-sm text-zinc-500">{description}</div>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
   );
 }
 
-export function Empty({ children }: { children: ReactNode }) {
-  return <p className="rounded-lg border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-500 dark:border-neutral-700">{children}</p>;
+export function Empty({ children, icon: Icon }: { children: ReactNode; icon?: LucideIcon }) {
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-zinc-200 bg-zinc-50/50 p-10 text-center text-sm text-zinc-500">
+      {Icon && <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-zinc-400 shadow-xs ring-1 ring-zinc-200"><Icon size={18} /></span>}
+      {children}
+    </div>
+  );
 }
 
-export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: ReactNode }) {
+export function Stat({ label, value, hint, icon: Icon, accent = "brand" }: { label: string; value: ReactNode; hint?: ReactNode; icon?: LucideIcon; accent?: Accent }) {
   return (
-    <div className="rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-950">
-      <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
-      {hint && <p className="mt-1 text-xs text-neutral-500">{hint}</p>}
+    <div className="group relative overflow-hidden rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(24,24,27,0.04)]">
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-[13px] font-medium text-zinc-500">{label}</p>
+        {Icon && <span className={cx("flex h-8 w-8 items-center justify-center rounded-xl", ACCENT[accent].chip)}><Icon size={16} strokeWidth={2.2} /></span>}
+      </div>
+      <p className="mt-2 text-[28px] font-semibold leading-none tracking-tight tabular-nums text-zinc-950">{value}</p>
+      {hint && <p className="mt-2 text-xs text-zinc-500">{hint}</p>}
+      <span className={cx("absolute inset-x-0 bottom-0 h-0.5 opacity-80", ACCENT[accent].dot)} />
     </div>
   );
 }

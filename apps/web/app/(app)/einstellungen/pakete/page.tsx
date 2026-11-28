@@ -16,7 +16,7 @@ export default async function PackagesPage() {
 
   return (
     <div className="space-y-6">
-      <p className="text-sm text-neutral-500">Pakete sind die Vorlagen für Angebote, Deals und Verträge. Der Leistungsumfang gilt pro Monat.</p>
+      <p className="text-sm text-zinc-500">Pakete sind die Vorlagen für Angebote, Deals und Verträge. Der Leistungsumfang gilt pro Monat.</p>
       {packages.length === 0 && <Empty>Noch keine Pakete angelegt.</Empty>}
       {packages.map((p) => (
         <Card
@@ -24,10 +24,10 @@ export default async function PackagesPage() {
           title={<span className="flex items-center gap-2">{p.name} {!p.active && <Badge>archiviert</Badge>}</span>}
           actions={<span className="text-sm font-semibold tabular-nums">{formatCents(p.monthly_price_cents)} / Monat</span>}
         >
-          <p className="mb-3 text-sm text-neutral-600 dark:text-neutral-400">{deliverablesText(p.deliverables)}</p>
+          <p className="mb-3 text-sm text-zinc-600">{deliverablesText(p.deliverables)}</p>
           {s.isAdmin && (
             <details>
-              <summary className="cursor-pointer text-sm text-neutral-500">Bearbeiten</summary>
+              <summary className="cursor-pointer text-sm text-zinc-500">Bearbeiten</summary>
               <div className="mt-3 space-y-3">
                 <PackageForm pkg={p} />
                 <form action={togglePackage}>

@@ -10,7 +10,7 @@ export default async function ImportPage() {
     <div className="max-w-2xl space-y-4">
       <PageHeader title="Kunden importieren" description="Bestehende Kundenliste als CSV übernehmen. Kunden mit gleichem Namen werden übersprungen." />
       <Card>
-        <p className="mb-4 text-sm text-neutral-500">
+        <p className="mb-4 text-sm text-zinc-500">
           Erkannte Spalten: <b>Name</b> (Pflicht), Status (Aktiv/Pausiert/Gekündigt/Onboarding), Website, Branche,
           Ansprechpartner, E-Mail, Telefon, Retainer (€/Monat), Vertragsbeginn (TT.MM.JJJJ).
         </p>
