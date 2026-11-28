@@ -173,3 +173,42 @@ describe("function exposure", () => {
     expect(await one("select id from public.profiles where email = 'trigger@check.de'")).toHaveLength(1);
   });
 });
+
+describe("content planning", () => {
+  it("media files: team can upload into accessible client folders only", async () => {
+    const path = (c: string) => `${org}/${c}/videos/a.mp4`;
+    await asUser(db, member, () => one("insert into storage.objects (bucket_id, name) values ('media', $1)", [path(clientB)]));
+    await asUser(db, freelancer, () => one("insert into storage.objects (bucket_id, name) values ('media', $1)", [path(clientA)]));
+    await expect(asUser(db, freelancer, () => one("insert into storage.objects (bucket_id, name) values ('media', $1)", [path(clientB)]))).rejects.toThrow();
+    await expect(asUser(db, stranger, () => one("insert into storage.objects (bucket_id, name) values ('media', $1)", [path(clientA)]))).rejects.toThrow();
+    // org/client mismatch and garbage paths are rejected
+    await expect(asUser(db, member, () => one("insert into storage.objects (bucket_id, name) values ('media', $1)", [`00000000-0000-0000-0000-000000000000/${clientA}/x.mp4`]))).rejects.toThrow();
+    await expect(asUser(db, member, () => one("insert into storage.objects (bucket_id, name) values ('media', 'nope')"))).rejects.toThrow();
+    expect(await asUser(db, freelancer, () => one("select name from storage.objects"))).toHaveLength(1);
+  });
+
+  it("media assets must live under their own org/client path", async () => {
+    await asUser(db, member, () => one(
+      "insert into public.media_assets (org_id, client_id, storage_path, file_name, mime_type, size_bytes) values ($1, $2, $3, 'a.mp4', 'video/mp4', 1)",
+      [org, clientA, `${org}/${clientA}/videos/a.mp4`]));
+    await expect(asUser(db, member, () => one(
+      "insert into public.media_assets (org_id, client_id, storage_path, file_name, mime_type, size_bytes) values ($1, $2, $3, 'b.mp4', 'video/mp4', 1)",
+      [org, clientA, `${org}/${clientB}/videos/b.mp4`]))).rejects.toThrow();
+  });
+
+  it("posting slots: freelancers read assigned clients' slots but cannot change them", async () => {
+    await asUser(db, member, () => one("insert into public.posting_slots (org_id, client_id, weekday, time_of_day) values ($1, $2, 1, '18:00')", [org, clientA]));
+    expect(await asUser(db, freelancer, () => one("select id from public.posting_slots"))).toHaveLength(1);
+    const changed = await asUser(db, freelancer, () => one("update public.posting_slots set active = false returning id"));
+    expect(changed).toHaveLength(0);
+  });
+
+  it("approvals and ai usage follow post / staff access", async () => {
+    const [post] = await asUser(db, member, () => one<{ id: string }>("insert into public.posts (org_id, client_id, caption, format, platforms) values ($1, $2, 'Hi', 'reel', '{instagram}') returning id", [org, clientB]));
+    await asUser(db, member, () => one("insert into public.approvals (org_id, post_id, token_hash) values ($1, $2, repeat('a', 64))", [org, post.id]));
+    expect(await asUser(db, freelancer, () => one("select id from public.approvals"))).toHaveLength(0);
+    await asUser(db, freelancer, () => one("insert into public.ai_usage (org_id, client_id, purpose, model) values ($1, $2, 'caption', 'claude-opus-5-5')", [org, clientA]));
+    expect(await asUser(db, freelancer, () => one("select id from public.ai_usage"))).toHaveLength(0);
+    expect(await asUser(db, owner, () => one("select id from public.ai_usage"))).toHaveLength(1);
+  });
+});
