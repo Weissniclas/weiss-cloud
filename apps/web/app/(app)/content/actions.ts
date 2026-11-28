@@ -22,6 +22,8 @@ export type RegisterVideoInput = {
   durationSec: number | null;
   framePaths: string[];
   note: string | null;
+  /** Set when the video was dropped onto a specific calendar slot. */
+  scheduledAt?: string | null;
 };
 
 export type PlanResult = ActionResult & { postId?: string; scheduledAt?: string | null; captioned?: boolean };
@@ -52,7 +54,7 @@ export async function registerVideo(input: RegisterVideoInput): Promise<PlanResu
     .select("id")
     .single();
   if (error) return fail(error);
-  const result = await planAsset(s, asset.id);
+  const result = await planAsset(s, asset.id, input.scheduledAt ?? null);
   refresh();
   return result;
 }
@@ -91,7 +93,7 @@ async function captionFor(s: Session, asset: { client_id: string; frame_paths: s
 }
 
 /** Caption + next free slot -> post in "internal_review". */
-async function planAsset(s: Session, assetId: string): Promise<PlanResult> {
+async function planAsset(s: Session, assetId: string, fixedAt: string | null = null): Promise<PlanResult> {
   const { data: asset } = await s.supabase.from("media_assets").select("*").eq("id", assetId).single();
   if (!asset) return { error: "Video nicht gefunden." };
   await s.supabase.from("media_assets").update({ status: "processing", error: null }).eq("id", assetId);
@@ -101,7 +103,8 @@ async function planAsset(s: Session, assetId: string): Promise<PlanResult> {
       s.supabase.from("posting_slots").select("weekday, time_of_day, platforms, active").eq("client_id", asset.client_id),
       s.supabase.from("posts").select("scheduled_at").eq("client_id", asset.client_id).not("scheduled_at", "is", null).neq("status", "failed"),
     ]);
-    const slot = nextFreeSlot(slots ?? [], (taken ?? []).map((t) => t.scheduled_at!));
+    const auto = nextFreeSlot(slots ?? [], (taken ?? []).map((t) => t.scheduled_at!));
+    const slot = fixedAt ? { at: fixedAt, platforms: auto?.platforms ?? (slots ?? []).find((x) => x.active)?.platforms ?? [] } : auto;
     const platforms = slot?.platforms.length ? slot.platforms : (["instagram"] as Platform[]);
 
     let caption = "";
@@ -147,6 +150,19 @@ async function planAsset(s: Session, assetId: string): Promise<PlanResult> {
     await s.supabase.from("media_assets").update({ status: "failed", error: message }).eq("id", assetId);
     return { error: message };
   }
+}
+
+/** Drag & drop in the planner: new time (UTC ISO) or null to unschedule. */
+export async function movePost(postId: string, at: string | null): Promise<ActionResult> {
+  const s = await requireSession();
+  const { data: post } = await s.supabase.from("posts").select("status").eq("id", postId).single();
+  if (!post) return { error: "Post nicht gefunden." };
+  if (post.status === "published" || post.status === "publishing") return { error: "Bereits veröffentlichte Posts können nicht verschoben werden." };
+  const status = at === null && post.status === "scheduled" ? "approved" : at !== null && post.status === "approved" ? "scheduled" : post.status;
+  const { error } = await s.supabase.from("posts").update({ scheduled_at: at, status }).eq("id", postId);
+  if (error) return fail(error);
+  refresh();
+  return { ok: true };
 }
 
 export async function retryAsset(fd: FormData) {
