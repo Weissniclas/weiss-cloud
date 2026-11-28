@@ -1,12 +1,23 @@
 import { createServerClient } from "@supabase/ssr";
 import type { Database } from "@weiss-cloud/db";
 import { NextResponse, type NextRequest } from "next/server";
-import { supabaseEnv } from "@/lib/env";
+import { hasSupabaseEnv, supabaseEnv } from "@/lib/env";
 
 const PUBLIC_PATHS = ["/login", "/auth", "/freigabe", "/impressum", "/datenschutz", "/agb", "/datenloeschung"];
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
+  const { pathname } = request.nextUrl;
+  const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+
+  // Misconfigured deployment: keep legal pages reachable, explain everything else.
+  if (!hasSupabaseEnv()) {
+    if (isPublic && !pathname.startsWith("/auth") && pathname !== "/login") return response;
+    return new NextResponse("Konfiguration fehlt: Supabase ist in Vercel nicht verbunden (NEXT_PUBLIC_SUPABASE_URL / Key).", {
+      status: 503,
+      headers: { "content-type": "text/plain; charset=utf-8" },
+    });
+  }
   const { url, key } = supabaseEnv();
 
   const supabase = createServerClient<Database>(url, key, {
@@ -25,8 +36,6 @@ export async function updateSession(request: NextRequest) {
   // Refreshes the session cookie. Do not put code between client creation and this call.
   const { data } = await supabase.auth.getClaims();
   const isLoggedIn = Boolean(data?.claims);
-  const { pathname } = request.nextUrl;
-  const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
   if (!isLoggedIn && !isPublic) {
     const loginUrl = request.nextUrl.clone();
