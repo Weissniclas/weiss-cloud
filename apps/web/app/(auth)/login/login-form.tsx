@@ -1,37 +1,53 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { sendMagicLink, type LoginState } from "./actions";
+import { Button, Input } from "@/components/ui";
+import { sendMagicLink, signInWithPassword, type LoginState } from "./actions";
 
 const initial: LoginState = { status: "idle" };
 
 export function LoginForm() {
-  const [state, action, pending] = useActionState(sendMagicLink, initial);
   const params = useSearchParams();
+  const [mode, setMode] = useState<"password" | "link">("password");
+  const [pwState, pwAction, pwPending] = useActionState(signInWithPassword, initial);
+  const [linkState, linkAction, linkPending] = useActionState(sendMagicLink, initial);
   const authError = params.get("error");
+  const next = params.get("next") ?? "";
 
-  if (state.status === "sent") {
-    return <p className="rounded-md bg-emerald-50 p-4 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">{state.message}</p>;
+  if (mode === "link" && linkState.status === "sent") {
+    return <p className="rounded-lg bg-emerald-50 p-4 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">{linkState.message}</p>;
   }
 
+  const state = mode === "password" ? pwState : linkState;
   return (
-    <form action={action} className="flex flex-col gap-3">
-      <input type="hidden" name="next" value={params.get("next") ?? ""} />
-      <label htmlFor="email" className="text-sm font-medium">E-Mail</label>
-      <input
-        id="email" name="email" type="email" required autoComplete="email" placeholder="du@agentur.de"
-        className="rounded-md border border-neutral-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-neutral-900 dark:border-neutral-700 dark:focus:border-neutral-200"
-      />
+    <div className="flex flex-col gap-4">
+      <form action={mode === "password" ? pwAction : linkAction} className="flex flex-col gap-3">
+        <input type="hidden" name="next" value={next} />
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="font-medium">E-Mail</span>
+          <Input name="email" type="email" required autoComplete="email" placeholder="du@agentur.de" />
+        </label>
+        {mode === "password" && (
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="font-medium">Passwort</span>
+            <Input name="password" type="password" required autoComplete="current-password" />
+          </label>
+        )}
+        <Button type="submit" disabled={pwPending || linkPending} className="mt-1">
+          {mode === "password" ? (pwPending ? "Anmelden …" : "Anmelden") : linkPending ? "Wird gesendet …" : "Login-Link senden"}
+        </Button>
+        {(state.status === "error" || authError) && (
+          <p className="text-sm text-red-600">{state.message ?? "Der Login-Link ist ungültig oder abgelaufen."}</p>
+        )}
+      </form>
       <button
-        type="submit" disabled={pending}
-        className="rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-60 dark:bg-white dark:text-neutral-900"
+        type="button"
+        onClick={() => setMode(mode === "password" ? "link" : "password")}
+        className="text-center text-sm text-neutral-500 underline-offset-4 hover:underline"
       >
-        {pending ? "Wird gesendet …" : "Login-Link senden"}
+        {mode === "password" ? "Stattdessen Login-Link per E-Mail" : "Mit Passwort anmelden"}
       </button>
-      {(state.status === "error" || authError) && (
-        <p className="text-sm text-red-600">{state.message ?? "Der Login-Link ist ungültig oder abgelaufen."}</p>
-      )}
-    </form>
+    </div>
   );
 }
