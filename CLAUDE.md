@@ -24,11 +24,18 @@ Interne Plattform unserer Social-Media-Agentur. Gesamtplan: docs/MASTERPLAN.md
 - Keine Secrets im Code; neue Variablen in .env.example eintragen (ohne Wert)
 - Supabase-Secret-Key nur serverseitig, nie im Browser
 - Kleine, fokussierte Commits im Format feat:/fix:/chore:/db:
-- Vor jedem PR: pnpm lint && pnpm typecheck && pnpm build
+- Vor jedem PR: pnpm lint && pnpm typecheck && pnpm test && pnpm build
+- RLS-Änderungen immer mit Test in packages/db/test/rls.test.ts absichern (PGlite, kein Docker nötig)
 
 ## Befehle
 - pnpm dev            # Web-App lokal (braucht apps/web/.env.local)
 - supabase start      # lokale Datenbank (Docker)
 - supabase db reset   # lokale DB neu aufsetzen inkl. seed.sql
-- supabase db push    # Migrationen auf das verlinkte Projekt anwenden
-- supabase gen types typescript --local > packages/db/src/types.ts
+- pnpm db:push        # Migrationen auf das verlinkte Supabase-Projekt anwenden (npx supabase migration new <name> für neue)
+- pnpm db:types       # Typen aus der Remote-DB nach packages/db/src/types.ts generieren
+
+## Supabase
+- Projekt: arffwfaecrszplqrenii (eu-west-1), per `supabase link` verknüpft
+- Neue Tabellen werden NICHT automatisch für die Data API freigegeben: Default-Grants für `authenticated` setzt Migration 20261128153610
+- RLS-Hilfsfunktionen (SECURITY DEFINER) liegen im nicht exponierten Schema `private`, nicht in `public`
+- Nach Schemaänderungen: `npx supabase db advisors --remote` prüfen

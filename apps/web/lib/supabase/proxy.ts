@@ -1,14 +1,15 @@
 import { createServerClient } from "@supabase/ssr";
+import type { Database } from "@weiss-cloud/db";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseEnv } from "@/lib/env";
 
-const PUBLIC_PATHS = ["/login", "/auth", "/freigabe", "/impressum", "/datenschutz", "/agb"];
+const PUBLIC_PATHS = ["/login", "/auth", "/freigabe", "/impressum", "/datenschutz", "/agb", "/datenloeschung"];
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
   const { url, key } = supabaseEnv();
 
-  const supabase = createServerClient(url, key, {
+  const supabase = createServerClient<Database>(url, key, {
     cookies: {
       getAll() {
         return request.cookies.getAll();
