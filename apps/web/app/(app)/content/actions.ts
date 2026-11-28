@@ -255,8 +255,30 @@ export async function addSlot(_p: ActionResult, fd: FormData): Promise<ActionRes
     { onConflict: "client_id,weekday,time_of_day" },
   );
   if (error) return fail(error);
+  const scheduled = await scheduleUnplanned(s, clientId);
   refresh();
-  return { ok: true };
+  return { ok: true, message: scheduled ? `${scheduled} Video(s) ohne Termin wurden eingeplant.` : undefined };
+}
+
+/** Gives posts that are still waiting without a date the next free slots, oldest first. */
+async function scheduleUnplanned(s: Session, clientId: string) {
+  const [{ data: slots }, { data: posts }] = await Promise.all([
+    s.supabase.from("posting_slots").select("weekday, time_of_day, platforms, active").eq("client_id", clientId),
+    s.supabase.from("posts").select("id, scheduled_at, status, created_at").eq("client_id", clientId).neq("status", "failed"),
+  ]);
+  const taken = (posts ?? []).filter((p) => p.scheduled_at).map((p) => p.scheduled_at!);
+  const waiting = (posts ?? [])
+    .filter((p) => !p.scheduled_at && ["idea", "in_progress", "internal_review", "client_review", "approved"].includes(p.status))
+    .sort((a, b) => a.created_at.localeCompare(b.created_at));
+  let count = 0;
+  for (const p of waiting) {
+    const slot = nextFreeSlot(slots ?? [], taken);
+    if (!slot) break;
+    taken.push(slot.at);
+    const { error } = await s.supabase.from("posts").update({ scheduled_at: slot.at, platforms: slot.platforms }).eq("id", p.id);
+    if (!error) count++;
+  }
+  return count;
 }
 
 export async function deleteSlot(fd: FormData) {
