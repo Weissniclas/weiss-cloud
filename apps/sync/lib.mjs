@@ -28,7 +28,9 @@ export function parseProbe(stderr) {
   let height = v ? Number(v[2]) : null;
   const rot = stderr.match(/rotation of (-?\d+(?:\.\d+)?) degrees/) ?? stderr.match(/rotate\s*:\s*(-?\d+)/);
   if (rot && Math.abs(Number(rot[1])) % 180 === 90 && width && height) [width, height] = [height, width];
-  return { duration, width, height };
+  const f = stderr.match(/Stream #\S+.*?Video:.*?(\d+(?:\.\d+)?) fps/);
+  const fps = f ? Number(f[1]) : null;
+  return { duration, width, height, fps };
 }
 
 /** Video bitrate that keeps the result below the upload limit. */
