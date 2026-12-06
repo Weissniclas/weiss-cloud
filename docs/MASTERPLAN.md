@@ -57,7 +57,7 @@ Ein System statt 15 Tools. Jeder Kunde, jeder Post, jedes Video, jeder Euro und 
 
 ### Bewusst NICHT in Version 1
 - **Keine eigene Buchhaltung.** Rechnungen & Buchhaltung bleiben in Lexware Office (ehem. lexoffice) oder sevDesk. Wir lesen die Daten nur aus bzw. stoßen Rechnungen an.
-- **Kein Timeline-Videoeditor.** Feinschnitt bleibt in Premiere/CapCut/DaVinci. Wir automatisieren den wiederholbaren Teil (Untertitel, Formate, Branding, Pausen raus).
+- ~~**Kein Timeline-Videoeditor.**~~ *Geändert am 06.12.2026:* Das Video-Studio (`/video`) hat einen einfachen Schnitt-Editor im Browser (Teilen, Kürzen, Umsortieren, Ausschnitt, Texte, Export in alle Formate, rendert per WebCodecs). Aufwendiger Feinschnitt bleibt in Premiere/CapCut/DaVinci; die Automatik (Untertitel, Pausen raus) folgt mit dem Worker.
 - **Kein SaaS für andere Agenturen**, aber die Architektur ist mandantenfähig (`org_id` überall). Ein späterer Verkauf an andere Agenturen bleibt also möglich.
 
 ---

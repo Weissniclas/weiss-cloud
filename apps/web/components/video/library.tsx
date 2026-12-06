@@ -52,7 +52,7 @@ export function Library({
   }
 
   async function remove(a: StudioAsset) {
-    if (!confirm(`„${a.name}“ endgültig löschen?`)) return;
+    if (!confirm(`„${a.name}“ endgültig löschen? Andere Schnitte, die das Video nutzen, verlieren den Clip.`)) return;
     const res = await deleteRawFootage(a.id);
     if (res.error) alert(res.error);
     else onRemoved(a.id);
