@@ -14,7 +14,7 @@ import { promisify } from "node:util";
 import ffmpegPath from "ffmpeg-static";
 import { createClient } from "@supabase/supabase-js";
 import {
-  archivedName, DONE_DIR, ERROR_DIR, folderName, ID_FILE, isRetryable, isStable, MAX_UPLOAD_BYTES, parseProbe, targetBitrate, VIDEO_EXT,
+  archivedName, DONE_DIR, ERROR_DIR, folderName, ID_FILE, isRetryable, isStable, MAX_UPLOAD_BYTES, parseProbe, proxyPlan, RAW_DIR, targetBitrate, VIDEO_EXT,
 } from "./lib.mjs";
 
 const run = promisify(execFile);
@@ -124,7 +124,9 @@ async function syncFolders(cfg) {
       fs.writeFileSync(path.join(dir, ID_FILE), c.id);
       log("Ordner angelegt:", dir);
     }
-    for (const sub of [DONE_DIR, ERROR_DIR]) fs.mkdirSync(path.join(dir, sub), { recursive: true });
+    for (const sub of [DONE_DIR, ERROR_DIR, RAW_DIR, path.join(RAW_DIR, DONE_DIR), path.join(RAW_DIR, ERROR_DIR)]) {
+      fs.mkdirSync(path.join(dir, sub), { recursive: true });
+    }
   }
   return scanClientFolders();
 }
@@ -163,18 +165,53 @@ export async function compress(file, info, tmp) {
     const vbps = targetBitrate(info.duration, target);
     if (vbps < 700_000) throw new Error("Video ist zu lang, um unter 50 MB in guter Qualität zu bleiben.");
     const short = vbps < 3_000_000 ? 720 : 1080;
-    const scale = `scale='if(gt(iw,ih),-2,min(${short},iw))':'if(gt(iw,ih),min(${short},ih),-2)'`;
     const out = path.join(tmp, `compressed-${attempt}.mp4`);
-    await run(ffmpegPath, [
-      "-hide_banner", "-loglevel", "error", "-y", "-i", file, "-map", "0:v:0", "-map", "0:a:0?", "-vf", scale,
-      "-c:v", "h264_videotoolbox", "-b:v", String(vbps), "-maxrate", String(Math.round(vbps * 1.1)), "-bufsize", String(vbps * 2),
-      "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", out,
-    ], { maxBuffer: 10 * 1024 * 1024 });
+    await encodeH264(file, out, vbps, short);
     const size = fs.statSync(out).size;
     if (size <= MAX_UPLOAD_BYTES) return out;
     target = Math.floor(target * (target / size) * 0.95);
   }
   throw new Error("Auch komprimiert noch über 50 MB. Bitte kürzer exportieren.");
+}
+
+const scaleFilter = (short) => `scale='if(gt(iw,ih),-2,min(${short},iw))':'if(gt(iw,ih),min(${short},ih),-2)',format=yuv420p`;
+
+/**
+ * Browser-friendly H.264 (8-bit 4:2:0) + AAC. Camera formats like Sony XAVC 10-bit 4:2:2 are decoded by ffmpeg.
+ * Uses the Mac's hardware encoder and falls back to x264 if that is unavailable.
+ */
+async function encodeH264(file, out, vbps, short) {
+  const common = ["-hide_banner", "-loglevel", "error", "-y", "-i", file, "-map", "0:v:0", "-map", "0:a:0?", "-vf", scaleFilter(short)];
+  const rate = ["-b:v", String(vbps), "-maxrate", String(Math.round(vbps * 1.1)), "-bufsize", String(vbps * 2)];
+  const tail = ["-c:a", "aac", "-b:a", "128k", "-ac", "2", "-movflags", "+faststart", out];
+  const opts = { maxBuffer: 10 * 1024 * 1024 };
+  try {
+    await run(ffmpegPath, [...common, "-c:v", "h264_videotoolbox", "-profile:v", "high", ...rate, ...tail], opts);
+  } catch (e) {
+    log("Hardware-Encoder nicht verfügbar, nutze x264:", String(e.stderr ?? e.message).split("\n")[0]);
+    await run(ffmpegPath, [...common, "-c:v", "libx264", "-preset", "veryfast", "-profile:v", "high", ...rate, ...tail], opts);
+  }
+}
+
+/** Raw footage -> editable proxy below the upload limit. */
+export async function toProxy(file, info, tmp) {
+  const plan = proxyPlan(info.duration);
+  if (!plan) throw new Error(info.duration ? "Clip ist zu lang für einen Proxy unter 50 MB. Bitte vorher in kürzere Stücke teilen." : "Videolänge unbekannt.");
+  let { vbps } = plan;
+  let best = null;
+  // The hardware encoder often lands well below the target: re-encode once with a corrected bitrate
+  // when much of the 50 MB stays unused (the export is rendered from this proxy), or when it overshoots.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const out = path.join(tmp, `proxy-${attempt}.mp4`);
+    await encodeH264(file, out, vbps, plan.shortSide);
+    const size = fs.statSync(out).size;
+    if (size <= MAX_UPLOAD_BYTES && (!best || size > best.size)) best = { out, size };
+    const ratio = (MAX_UPLOAD_BYTES * 0.88) / size;
+    if (size <= MAX_UPLOAD_BYTES && (ratio < 1.4 || vbps >= 12_000_000)) break;
+    vbps = Math.min(12_000_000, Math.floor(vbps * Math.min(ratio, 2.5)));
+  }
+  if (best) return best.out;
+  throw new Error("Proxy ist noch über 50 MB. Bitte den Clip kürzen.");
 }
 
 async function uploadSigned(cfg, supabase, clientId, kind, ext, id, filePath, contentType) {
@@ -227,6 +264,31 @@ async function processVideo(cfg, supabase, clientId, dir, file) {
   }
 }
 
+async function processRaw(cfg, supabase, clientId, dir, file) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "weiss-sync-raw-"));
+  const rawDir = path.join(dir, RAW_DIR);
+  try {
+    const info = await probe(file);
+    const frames = await extractFrames(file, info.duration, tmp);
+    log("Wandle Rohmaterial um", path.basename(file));
+    const proxy = await toProxy(file, info, tmp);
+    const id = randomUUID();
+    const storagePath = await uploadSigned(cfg, supabase, clientId, "raw", "mp4", id, proxy, "video/mp4");
+    const framePaths = [];
+    for (const [i, f] of frames.entries()) framePaths.push(await uploadSigned(cfg, supabase, clientId, "frame", "jpg", `${id}-${i}`, f, "image/jpeg"));
+    const res = await api(cfg, "POST", "register", {
+      raw: true, clientId, storagePath, fileName: path.basename(file), mimeType: "video/mp4", sizeBytes: fs.statSync(proxy).size,
+      width: info.width, height: info.height, durationSec: info.duration, framePaths,
+    });
+    if (res.error) throw new Error(res.error);
+    moveInto(rawDir, DONE_DIR, file);
+    log("Rohmaterial bereit:", path.basename(file));
+    notify(`${path.basename(dir)}: Rohmaterial bereit`, `${path.basename(file)} ist jetzt im Video-Studio.`);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
 // ---------------------------------------------------------------- main loop
 
 async function watch() {
@@ -249,29 +311,36 @@ async function watch() {
       }
       for (const [clientId, dir] of folders) {
         if (!fs.existsSync(dir)) continue;
-        for (const name of fs.readdirSync(dir)) {
-          if (name.startsWith(".") || !VIDEO_EXT.test(name)) continue;
-          const file = path.join(dir, name);
-          const st = fs.statSync(file);
-          const cur = { size: st.size, mtimeMs: st.mtimeMs };
-          const prev = seen.get(file);
-          seen.set(file, cur);
-          if (!isStable(prev, cur, Date.now()) || (retryAfter.get(file) ?? 0) > Date.now()) continue;
-          try {
-            log("Verarbeite", name);
-            await processVideo(cfg, supabase, clientId, dir, file);
-            seen.delete(file);
-          } catch (e) {
-            if (e.status === 401) throw e;
-            if (isRetryable(e)) {
-              log("Später nochmal:", name, e.message);
-              retryAfter.set(file, Date.now() + 2 * 60_000);
-            } else {
-              log("Fehler:", name, e.message);
-              const moved = moveInto(dir, ERROR_DIR, file);
-              fs.writeFileSync(moved.replace(VIDEO_EXT, " – Fehler.txt"), `${e.message}\n\nZum erneuten Versuch das Video wieder in den Kundenordner ziehen.\n`);
-              notify("Weiss Cloud Sync: Fehler", `${name}: ${e.message}`);
+        const targets = [
+          { folder: dir, handle: processVideo },
+          { folder: path.join(dir, RAW_DIR), handle: processRaw },
+        ];
+        for (const { folder, handle } of targets) {
+          if (!fs.existsSync(folder)) continue;
+          for (const name of fs.readdirSync(folder)) {
+            if (name.startsWith(".") || !VIDEO_EXT.test(name)) continue;
+            const file = path.join(folder, name);
+            const st = fs.statSync(file);
+            const cur = { size: st.size, mtimeMs: st.mtimeMs };
+            const prev = seen.get(file);
+            seen.set(file, cur);
+            if (!isStable(prev, cur, Date.now()) || (retryAfter.get(file) ?? 0) > Date.now()) continue;
+            try {
+              log("Verarbeite", name);
+              await handle(cfg, supabase, clientId, dir, file);
               seen.delete(file);
+            } catch (e) {
+              if (e.status === 401) throw e;
+              if (isRetryable(e)) {
+                log("Später nochmal:", name, e.message);
+                retryAfter.set(file, Date.now() + 2 * 60_000);
+              } else {
+                log("Fehler:", name, e.message);
+                const moved = moveInto(folder, ERROR_DIR, file);
+                fs.writeFileSync(moved.replace(VIDEO_EXT, " – Fehler.txt"), `${e.message}\n\nZum erneuten Versuch das Video wieder in den Ordner ziehen.\n`);
+                notify("Weiss Cloud Sync: Fehler", `${name}: ${e.message}`);
+                seen.delete(file);
+              }
             }
           }
         }

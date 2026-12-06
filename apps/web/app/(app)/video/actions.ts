@@ -6,7 +6,7 @@ import { requireSession } from "@/lib/session";
 import { fail, str, type ActionResult } from "@/lib/form";
 import { logActivity } from "@/lib/activity";
 import { sanitizeTimeline, VIDEO_FORMATS, type Timeline, type VideoFormat } from "@/lib/video/timeline";
-import type { StoredVideo } from "@/lib/upload-video";
+import { registerRaw, type StoredVideo } from "@/lib/video/raw";
 
 const isFormat = (v: unknown): v is VideoFormat => VIDEO_FORMATS.includes(v as VideoFormat);
 
@@ -63,31 +63,10 @@ export async function deleteEdit(fd: FormData) {
   refresh();
 }
 
-/** Raw footage for the studio: stored like other media, but never planned as a post. */
+/** Raw footage uploaded in the studio (never planned as a post). */
 export async function registerRawFootage(clientId: string, v: StoredVideo): Promise<ActionResult & { assetId?: string }> {
   const s = await requireSession();
-  const prefix = `${s.orgId}/${clientId}/`;
-  if (!v.storagePath.startsWith(prefix) || v.framePaths.some((p) => !p.startsWith(prefix))) return { error: "Ungültiger Speicherpfad." };
-  const { data, error } = await s.supabase
-    .from("media_assets")
-    .insert({
-      org_id: s.orgId,
-      client_id: clientId,
-      kind: "raw",
-      storage_path: v.storagePath,
-      file_name: v.fileName.slice(0, 200),
-      mime_type: v.mimeType || "video/mp4",
-      size_bytes: v.sizeBytes,
-      width: v.width,
-      height: v.height,
-      duration_sec: v.durationSec,
-      frame_paths: v.framePaths.slice(0, 6),
-      created_by: s.userId,
-    })
-    .select("id")
-    .single();
-  if (error) return fail(error);
-  return { ok: true, assetId: data.id };
+  return registerRaw(s, clientId, v);
 }
 
 export async function deleteRawFootage(assetId: string): Promise<ActionResult> {
