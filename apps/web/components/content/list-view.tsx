@@ -23,7 +23,7 @@ export async function ListView({ clientFilter }: { clientFilter: string }) {
     .or(`status.in.(internal_review,client_review,approved,scheduled),published_at.gte.${daysAgoIso(14)}`)
     .order("scheduled_at", { ascending: true, nullsFirst: false });
   if (clientFilter) postsQuery = postsQuery.eq("client_id", clientFilter);
-  let assetsQuery = s.supabase.from("media_assets").select("id, client_id, post_id, storage_path, file_name, status, error").eq("org_id", s.orgId);
+  let assetsQuery = s.supabase.from("media_assets").select("id, client_id, post_id, storage_path, file_name, status, error, kind").eq("org_id", s.orgId);
   if (clientFilter) assetsQuery = assetsQuery.eq("client_id", clientFilter);
   const [{ data: posts }, { data: assets }] = await Promise.all([postsQuery, assetsQuery]);
 
@@ -47,7 +47,7 @@ export async function ListView({ clientFilter }: { clientFilter: string }) {
   const due = views.filter((p) => p.status === "scheduled" && p.scheduled_at && p.scheduled_at <= now);
   const planned = views.filter((p) => (p.status === "scheduled" || p.status === "approved") && !(p.scheduled_at && p.scheduled_at <= now));
   const published = views.filter((p) => p.status === "published");
-  const stuck = (assets ?? []).filter((a) => a.status === "failed" || (a.status !== "planned" && !a.post_id));
+  const stuck = (assets ?? []).filter((a) => a.kind !== "raw" && (a.status === "failed" || (a.status !== "planned" && !a.post_id)));
 
   const byDay = new Map<string, PostView[]>();
   for (const p of planned) {
