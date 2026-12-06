@@ -43,3 +43,13 @@ test("isRetryable separates network/server errors from real failures", () => {
   assert.equal(isRetryable({ retryable: true }), true);
   assert.equal(isRetryable(new Error("Kein Zugriff")), false);
 });
+
+test("proxyPlan keeps raw proxies sharp but under the upload limit", async () => {
+  const { proxyPlan } = await import("../lib.mjs");
+  assert.deepEqual(proxyPlan(20), { vbps: 12_000_000, shortSide: 1080 });
+  const long = proxyPlan(235); // 3:55 Sony clip
+  assert.equal(long.shortSide, 720);
+  assert.ok(((long.vbps + 128_000) * 235) / 8 < 50 * 1024 * 1024);
+  assert.equal(proxyPlan(1200), null);
+  assert.equal(proxyPlan(null), null);
+});

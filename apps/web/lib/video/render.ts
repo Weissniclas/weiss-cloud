@@ -1,5 +1,6 @@
 // Browser-only: renders a timeline to an MP4 with WebCodecs (hardware encoder) via Mediabunny.
 // Sources are downloaded once as Blobs, decoded frame by frame, composed with drawFrame and re-encoded.
+import { ensureAacEncoder } from "./codecs";
 import { drawFrame } from "./draw";
 import { clipDuration, exportBitrate, FORMAT_SIZE, layoutClips, totalDuration, type Timeline, type VideoFormat } from "./timeline";
 
@@ -32,6 +33,8 @@ export async function renderTimeline({ timeline, format, fileName, loadSource, o
   if (!(await canEncodeVideo("avc", { width: W, height: H }))) {
     throw new RenderError("Dieser Browser kann keine Videos erzeugen. Bitte aktuelles Chrome oder Safari verwenden.");
   }
+
+  await ensureAacEncoder();
 
   // 1. Sources
   const inputs = new Map<string, InstanceType<typeof Input>>();

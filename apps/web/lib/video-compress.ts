@@ -1,5 +1,6 @@
 // Browser-only: shrinks a video below the storage limit with WebCodecs (hardware encoder) via Mediabunny.
 // Loaded lazily so normal pages don't pay for it.
+import { describeCodec, describeUnsupported, ensureAacEncoder, RAW_FOLDER_HINT } from "@/lib/video/codecs";
 
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // Supabase free plan limit per file
 const TARGET_BYTES = 46 * 1024 * 1024; // safety margin for container overhead
@@ -16,6 +17,7 @@ export async function compressVideo(file: File, onProgress?: (p: number) => void
   if (!(await canEncode("avc"))) {
     throw new CompressionError("Dieser Browser kann Videos nicht komprimieren. Bitte aktuelles Chrome oder Safari verwenden.");
   }
+  await ensureAacEncoder();
 
   const input = new Input({ formats: ALL_FORMATS, source: new BlobSource(file) });
   const duration = await input.computeDuration();
@@ -23,7 +25,7 @@ export async function compressVideo(file: File, onProgress?: (p: number) => void
 
   const videoBps = Math.floor((targetBytes * 8) / duration - AUDIO_BPS);
   if (videoBps < MIN_VIDEO_BPS) {
-    throw new CompressionError(`Das Video ist zu lang (${Math.round(duration / 60)} Min.), um unter 50 MB in guter Qualität zu bleiben.`);
+    throw new CompressionError(`Das Video ist zu lang (${Math.round(duration / 60)} Min.), um im Browser unter 50 MB in guter Qualität zu bleiben. ${RAW_FOLDER_HINT}`);
   }
 
   const track = await input.getPrimaryVideoTrack();
@@ -43,7 +45,8 @@ export async function compressVideo(file: File, onProgress?: (p: number) => void
   });
   const lostAudio = conversion.discardedTracks.some((d) => d.track.type === "audio" && d.reason !== "discarded_by_user");
   if (!conversion.isValid || lostAudio) {
-    throw new CompressionError("Dieses Videoformat kann im Browser nicht komprimiert werden. Bitte als MP4 (H.264) exportieren.");
+    const profile = track ? describeCodec(track.codec, await track.getCodecParameterString().catch(() => null)) : null;
+    throw new CompressionError(describeUnsupported(conversion.discardedTracks, { profile }));
   }
   conversion.onProgress = (p) => onProgress?.(p);
   await conversion.execute();

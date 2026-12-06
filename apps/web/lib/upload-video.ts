@@ -2,6 +2,10 @@
 import { createClient } from "@/lib/supabase/client";
 import { registerVideo, type PlanResult } from "@/app/(app)/content/actions";
 import { fitForUpload, MAX_UPLOAD_BYTES } from "@/lib/video-compress";
+import { RAW_FOLDER_HINT } from "@/lib/video/codecs";
+import type { StoredVideo } from "@/lib/video/raw";
+
+export type { StoredVideo };
 
 const FRAME_COUNT = 5;
 
@@ -19,7 +23,7 @@ async function extractFrames(file: File) {
     video.src = url;
     await new Promise<void>((resolve, reject) => {
       video.onloadeddata = () => resolve();
-      video.onerror = () => reject(new Error("Das Video kann im Browser nicht gelesen werden (Format?)."));
+      video.onerror = () => reject(new Error(`Das Video kann im Browser nicht gelesen werden (Kameraformat?). ${RAW_FOLDER_HINT}`));
     });
     const { duration, videoWidth: w, videoHeight: h } = video;
     const scale = Math.min(1, 768 / Math.max(w, h));
@@ -41,16 +45,6 @@ async function extractFrames(file: File) {
   }
 }
 
-export type StoredVideo = {
-  storagePath: string;
-  framePaths: string[];
-  fileName: string;
-  mimeType: string;
-  sizeBytes: number;
-  width: number | null;
-  height: number | null;
-  durationSec: number | null;
-};
 
 /** Frames + (if needed) compression + upload into the client's folder. Does not register anything in the database. */
 export async function storeVideo(

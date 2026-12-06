@@ -5,6 +5,8 @@ export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 export const DONE_DIR = "Hochgeladen";
 export const ERROR_DIR = "Fehler";
 export const ID_FILE = ".weiss-client-id";
+/** Camera originals go here: they are converted to an editable proxy and land in the video studio (not the planner). */
+export const RAW_DIR = "Rohmaterial";
 
 /** Finder-safe folder name for a client. */
 export function folderName(name) {
@@ -45,4 +47,15 @@ export function archivedName(name, date, exists) {
 /** Network problems and server errors are retried later; everything else goes to "Fehler". */
 export function isRetryable(err) {
   return err?.retryable === true || err?.name === "TypeError" || err?.code === "ECONNRESET" || err?.code === "ENOTFOUND";
+}
+
+/**
+ * Proxy settings for raw footage: as sharp as the 50 MB upload limit allows (max 12 Mbit/s),
+ * 1080p when the bitrate carries it, else 720p. Returns null when the clip is too long for usable quality.
+ */
+export function proxyPlan(durationSec, targetBytes = 46 * 1024 * 1024) {
+  if (!durationSec || durationSec <= 0) return null;
+  const vbps = Math.min(12_000_000, targetBitrate(durationSec, targetBytes));
+  if (vbps < 700_000) return null;
+  return { vbps, shortSide: vbps >= 3_000_000 ? 1080 : 720 };
 }
