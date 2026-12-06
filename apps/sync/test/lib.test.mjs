@@ -25,8 +25,8 @@ test("parseProbe reads duration, size and rotation", () => {
       Side data:
         displaymatrix: rotation of -90.00 degrees
   Stream #0:1[0x2](und): Audio: aac (LC), 48000 Hz, stereo`;
-  assert.deepEqual(parseProbe(out), { duration: 62.5, width: 1080, height: 1920 });
-  assert.deepEqual(parseProbe("garbage"), { duration: null, width: null, height: null });
+  assert.deepEqual(parseProbe(out), { duration: 62.5, width: 1080, height: 1920, fps: 30 });
+  assert.deepEqual(parseProbe("garbage"), { duration: null, width: null, height: null, fps: null });
 });
 
 test("targetBitrate fits 46 MB", () => {

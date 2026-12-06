@@ -13,6 +13,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import ffmpegPath from "ffmpeg-static";
 import { createClient } from "@supabase/supabase-js";
+import { allWords, buildAss, buildFilterGraph, buildSlog3Cube, cutDuration, gammaFromSidecar, looksLikeLog, mapTime, segmentsFromRanges } from "./autocut.mjs";
 import {
   archivedName, DONE_DIR, ERROR_DIR, folderName, ID_FILE, isRetryable, isStable, MAX_UPLOAD_BYTES, parseProbe, proxyPlan, RAW_DIR, targetBitrate, VIDEO_EXT,
 } from "./lib.mjs";
@@ -25,6 +26,9 @@ const CONFIG = path.join(CONFIG_DIR, "config.json");
 const DEFAULT_API = process.env.WEISS_CLOUD_URL ?? "https://weiss-cloud.vercel.app";
 const LABEL = "de.weiss-cloud.sync";
 const SCAN_MS = 15_000;
+const WHISPER_PY = path.join(CONFIG_DIR, "whisper", "bin", "python");
+const TRANSCRIBE = path.join(path.dirname(fileURLToPath(import.meta.url)), "transcribe.py");
+const FONTS_DIR = "/System/Library/Fonts";
 const CLIENTS_MS = 5 * 60_000;
 
 const log = (...a) => console.log(new Date().toISOString(), ...a);
@@ -264,6 +268,116 @@ async function processVideo(cfg, supabase, clientId, dir, file) {
   }
 }
 
+
+// ---------------------------------------------------------------- auto-cut
+
+/** Local Whisper (mlx) transcript with word timestamps; null when the transcriber is not installed. */
+export async function transcribe(file) {
+  if (!fs.existsSync(WHISPER_PY)) return null;
+  const env = { ...process.env, PATH: `${path.dirname(ffmpegPath)}:${process.env.PATH ?? "/usr/bin:/bin"}`, HF_HUB_DISABLE_TELEMETRY: "1" };
+  const { stdout } = await run(WHISPER_PY, [TRANSCRIBE, file, "de"], { env, maxBuffer: 64 * 1024 * 1024, timeout: 60 * 60_000 });
+  return JSON.parse(stdout).words ?? [];
+}
+
+/** Is this Sony S-Log3 footage? XML sidecar first, otherwise the squeezed tonal range of a few frames. */
+export async function detectLog(file, info) {
+  const sidecar = file.replace(/\.[^.]+$/, "M01.XML");
+  for (const candidate of [sidecar, sidecar.replace(/M01\.XML$/, "M01.xml")]) {
+    if (fs.existsSync(candidate)) return gammaFromSidecar(fs.readFileSync(candidate, "utf8")) === "s-log3";
+  }
+  const stats = [];
+  for (const frac of [0.25, 0.5, 0.75]) {
+    try {
+      const t = ((info.duration ?? 10) * frac).toFixed(2);
+      const { stderr } = await run(ffmpegPath, ["-hide_banner", "-ss", t, "-i", file, "-frames:v", "1", "-vf", "scale=320:-2,format=yuv420p,signalstats,metadata=print", "-f", "null", "-"]);
+      const val = (k) => Number(stderr.match(new RegExp(`lavfi\\.signalstats\\.${k}=(\\d+(?:\\.\\d+)?)`))?.[1]);
+      const low = val("YLOW"), high = val("YHIGH"), avg = val("YAVG");
+      if ([low, high, avg].every(Number.isFinite)) stats.push({ low: low / 255, high: high / 255, avg: avg / 255 });
+    } catch {
+      /* ignore unreadable frame */
+    }
+  }
+  return looksLikeLog(stats);
+}
+
+export async function renderReel(file, out, graph, durationSec) {
+  const vbps = Math.max(2_000_000, Math.min(10_000_000, targetBitrate(durationSec, 44 * 1024 * 1024, 160_000)));
+  const base = ["-hide_banner", "-loglevel", "error", "-y", "-i", file, "-filter_complex", graph, "-map", "[v]", "-map", "[a]"];
+  const rate = ["-b:v", String(vbps), "-maxrate", String(Math.round(vbps * 1.2)), "-bufsize", String(vbps * 2)];
+  const tail = ["-c:a", "aac", "-b:a", "160k", "-ac", "2", "-movflags", "+faststart", out];
+  const opts = { maxBuffer: 16 * 1024 * 1024, timeout: 2 * 60 * 60_000 };
+  try {
+    await run(ffmpegPath, [...base, "-c:v", "h264_videotoolbox", "-profile:v", "high", ...rate, ...tail], opts);
+  } catch (e) {
+    log("Hardware-Encoder nicht verfügbar, nutze x264:", String(e.stderr ?? e.message).split("\n")[0]);
+    await run(ffmpegPath, [...base, "-c:v", "libx264", "-preset", "medium", "-profile:v", "high", ...rate, ...tail], opts);
+  }
+}
+
+/**
+ * Raw clip -> finished reel in the house style -> planner (internal review).
+ * Transcribe locally, let Claude pick the moments (falls back to "everything spoken, pauses removed"),
+ * grade log footage, burn in word captions and flashes, render from the original.
+ */
+export async function autoCut(cfg, supabase, clientId, dir, file, info, tmp) {
+  const name = path.basename(file);
+  log("Auto-Schnitt: transkribiere", name);
+  const words = await transcribe(file);
+  if (!words) return log("Auto-Schnitt übersprungen: Transkription ist nicht installiert.");
+  if (words.length < 5) return log("Auto-Schnitt übersprungen: kaum Sprache in", name);
+
+  let plan = null;
+  try {
+    plan = (await api(cfg, "POST", "autocut", { clientId, fileName: name, durationSec: info.duration, words })).plan;
+  } catch (e) {
+    log("KI-Auswahl nicht verfügbar, schneide nur Pausen raus:", e.message);
+  }
+  const fps = info.fps || 25;
+  const ranges = plan?.keep?.length ? [...plan.keep].sort((a, b) => a.from - b.from) : allWords(words);
+  const segments = segmentsFromRanges(words, ranges, { fps, duration: info.duration ?? Infinity });
+  if (!segments.length) throw new Error("Auto-Schnitt: keine Stellen ausgewählt.");
+  const total = cutDuration(segments);
+  if (!plan && total > 90) {
+    log("Auto-Schnitt übersprungen: ohne KI-Auswahl wäre das Reel", Math.round(total), "s lang.");
+    notify("Weiss Cloud Sync: Auto-Schnitt braucht KI", `${name}: Ohne KI-Auswahl (Anthropic-Key in Vercel) kann ich lange Clips nicht sinnvoll kürzen. Der Clip liegt im Video-Studio.`);
+    return;
+  }
+  const flashes = (plan?.flashes ?? [])
+    .map((f) => ({ color: f.color, at: mapTime(segments, words[f.word]?.s ?? -1) }))
+    .filter((f) => f.at != null);
+
+  const isLog = await detectLog(file, info);
+  const lutPath = isLog ? path.join(tmp, "slog3.cube") : null;
+  if (lutPath) fs.writeFileSync(lutPath, buildSlog3Cube(33));
+  const assPath = path.join(tmp, "captions.ass");
+  fs.writeFileSync(assPath, buildAss(words, segments));
+  const graph = buildFilterGraph({ segments, lutPath, assPath, fontsDir: FONTS_DIR, flashes });
+
+  log(`Auto-Schnitt: rendere ${segments.length} Schnitte, ${Math.round(total)} s${isLog ? ", S-Log3 korrigiert" : ""}`);
+  const reel = path.join(tmp, "reel.mp4");
+  await renderReel(file, reel, graph, total);
+  if (fs.statSync(reel).size > MAX_UPLOAD_BYTES) throw new Error("Auto-Schnitt ist über 50 MB.");
+
+  const reelInfo = await probe(reel);
+  const frameDir = fs.mkdtempSync(path.join(tmp, "reel-frames-"));
+  const frames = await extractFrames(reel, reelInfo.duration, frameDir);
+  const id = randomUUID();
+  const storagePath = await uploadSigned(cfg, supabase, clientId, "video", "mp4", id, reel, "video/mp4");
+  const framePaths = [];
+  for (const [i, f] of frames.entries()) framePaths.push(await uploadSigned(cfg, supabase, clientId, "frame", "jpg", `${id}-${i}`, f, "image/jpeg"));
+  const title = (plan?.title || name.replace(/\.[^.]+$/, "")).replace(/[/\\:]/g, "-").slice(0, 80);
+  const note = [`Auto-Schnitt aus ${name}.`, plan?.summary].filter(Boolean).join(" ");
+  const res = await api(cfg, "POST", "register", {
+    clientId, storagePath, fileName: `${title}.mp4`, mimeType: "video/mp4", sizeBytes: fs.statSync(reel).size,
+    width: reelInfo.width, height: reelInfo.height, durationSec: reelInfo.duration, framePaths, note,
+  });
+  const when = res.scheduledAt
+    ? new Date(res.scheduledAt).toLocaleString("de-DE", { timeZone: "Europe/Berlin", weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
+    : "ohne Termin";
+  log("Auto-Schnitt fertig:", title, "→", when);
+  notify(`${path.basename(dir)}: Reel fertig`, `${title} (${Math.round(total)} s) · eingeplant: ${when}. Bitte im Planer freigeben.`);
+}
+
 async function processRaw(cfg, supabase, clientId, dir, file) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "weiss-sync-raw-"));
   const rawDir = path.join(dir, RAW_DIR);
@@ -281,9 +395,15 @@ async function processRaw(cfg, supabase, clientId, dir, file) {
       width: info.width, height: info.height, durationSec: info.duration, framePaths,
     });
     if (res.error) throw new Error(res.error);
-    moveInto(rawDir, DONE_DIR, file);
     log("Rohmaterial bereit:", path.basename(file));
-    notify(`${path.basename(dir)}: Rohmaterial bereit`, `${path.basename(file)} ist jetzt im Video-Studio.`);
+    try {
+      await autoCut(cfg, supabase, clientId, dir, file, info, tmp);
+    } catch (e) {
+      // the raw clip is already in the studio; a failed auto-cut must not send it to "Fehler"
+      log("Auto-Schnitt fehlgeschlagen:", path.basename(file), e.message);
+      notify("Weiss Cloud Sync: Auto-Schnitt fehlgeschlagen", `${path.basename(file)}: ${e.message}. Der Clip liegt im Video-Studio.`);
+    }
+    moveInto(rawDir, DONE_DIR, file);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
