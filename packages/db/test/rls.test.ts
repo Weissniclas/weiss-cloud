@@ -213,6 +213,30 @@ describe("content planning", () => {
   });
 });
 
+describe("video studio", () => {
+  it("edits follow client access: freelancers only see and create edits of assigned clients", async () => {
+    await asUser(db, member, () => one("insert into public.video_edits (org_id, client_id, title) values ($1, $2, 'A'), ($1, $3, 'B')", [org, clientA, clientB]));
+    const seen = await asUser(db, freelancer, () => one<{ title: string }>("select title from public.video_edits"));
+    expect(seen.map((r) => r.title)).toEqual(["A"]);
+    await expect(asUser(db, freelancer, () => one("insert into public.video_edits (org_id, client_id) values ($1, $2)", [org, clientB]))).rejects.toThrow();
+    const changed = await asUser(db, freelancer, () => one("update public.video_edits set title = 'X' where client_id = $1 returning id", [clientB]));
+    expect(changed).toHaveLength(0);
+    expect(await asUser(db, stranger, () => one("select id from public.video_edits"))).toHaveLength(0);
+  });
+
+  it("edits cannot point at a client of another org and reject non-object timelines", async () => {
+    await expect(asUser(db, member, () => one("insert into public.video_edits (org_id, client_id) values (gen_random_uuid(), $1)", [clientA]))).rejects.toThrow();
+    await expect(asUser(db, member, () => one("insert into public.video_edits (org_id, client_id, timeline) values ($1, $2, '[]')", [org, clientA]))).rejects.toThrow();
+  });
+
+  it("raw footage is a media asset of kind 'raw'", async () => {
+    const [row] = await asUser(db, freelancer, () => one<{ kind: string }>(
+      "insert into public.media_assets (org_id, client_id, storage_path, file_name, mime_type, size_bytes, kind) values ($1, $2, $3, 'raw.mp4', 'video/mp4', 1, 'raw') returning kind",
+      [org, clientA, `${org}/${clientA}/raw/raw.mp4`]));
+    expect(row.kind).toBe("raw");
+  });
+});
+
 describe("mac sync", () => {
   it("devices are private to their owner (and admins); pairings are closed to clients", async () => {
     await one("insert into public.sync_devices (org_id, user_id, token_hash) values ($1, $2, repeat('b', 64))", [org, member]);

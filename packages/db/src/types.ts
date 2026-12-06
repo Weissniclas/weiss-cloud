@@ -553,6 +553,7 @@ export type Database = {
           frame_paths: string[]
           height: number | null
           id: string
+          kind: Database["public"]["Enums"]["media_kind"]
           mime_type: string
           note: string | null
           org_id: string
@@ -573,6 +574,7 @@ export type Database = {
           frame_paths?: string[]
           height?: number | null
           id?: string
+          kind?: Database["public"]["Enums"]["media_kind"]
           mime_type: string
           note?: string | null
           org_id: string
@@ -593,6 +595,7 @@ export type Database = {
           frame_paths?: string[]
           height?: number | null
           id?: string
+          kind?: Database["public"]["Enums"]["media_kind"]
           mime_type?: string
           note?: string | null
           org_id?: string
@@ -1165,6 +1168,63 @@ export type Database = {
           },
         ]
       }
+      video_edits: {
+        Row: {
+          client_id: string
+          created_at: string
+          created_by: string | null
+          exported_at: string | null
+          format: Database["public"]["Enums"]["video_format"]
+          id: string
+          org_id: string
+          post_id: string | null
+          timeline: Json
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          created_by?: string | null
+          exported_at?: string | null
+          format?: Database["public"]["Enums"]["video_format"]
+          id?: string
+          org_id: string
+          post_id?: string | null
+          timeline?: Json
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          created_by?: string | null
+          exported_at?: string | null
+          format?: Database["public"]["Enums"]["video_format"]
+          id?: string
+          org_id?: string
+          post_id?: string | null
+          timeline?: Json
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "video_edits_client_id_org_id_fkey"
+            columns: ["client_id", "org_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id", "org_id"]
+          },
+          {
+            foreignKeyName: "video_edits_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -1194,6 +1254,7 @@ export type Database = {
         | "ads"
         | "event"
         | "other"
+      media_kind: "post" | "raw"
       media_status: "uploaded" | "processing" | "planned" | "failed"
       member_role: "owner" | "admin" | "member" | "freelancer" | "client"
       platform: "instagram" | "facebook" | "tiktok" | "linkedin" | "youtube"
@@ -1208,6 +1269,7 @@ export type Database = {
         | "publishing"
         | "published"
         | "failed"
+      video_format: "9:16" | "1:1" | "4:5" | "16:9"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1355,6 +1417,7 @@ export const Constants = {
         "event",
         "other",
       ],
+      media_kind: ["post", "raw"],
       media_status: ["uploaded", "processing", "planned", "failed"],
       member_role: ["owner", "admin", "member", "freelancer", "client"],
       platform: ["instagram", "facebook", "tiktok", "linkedin", "youtube"],
@@ -1370,6 +1433,7 @@ export const Constants = {
         "published",
         "failed",
       ],
+      video_format: ["9:16", "1:1", "4:5", "16:9"],
     },
   },
 } as const
