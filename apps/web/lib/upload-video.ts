@@ -41,11 +41,23 @@ async function extractFrames(file: File) {
   }
 }
 
-export async function uploadVideo(
+export type StoredVideo = {
+  storagePath: string;
+  framePaths: string[];
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  width: number | null;
+  height: number | null;
+  durationSec: number | null;
+};
+
+/** Frames + (if needed) compression + upload into the client's folder. Does not register anything in the database. */
+export async function storeVideo(
   file: File,
-  opts: { orgId: string; clientId: string; note: string | null; scheduledAt?: string | null; onStage?: (s: UploadStage, progress?: number) => void },
-): Promise<PlanResult> {
-  const { orgId, clientId, note, scheduledAt, onStage } = opts;
+  opts: { orgId: string; clientId: string; folder?: "videos" | "raw"; onStage?: (s: UploadStage, progress?: number) => void },
+): Promise<StoredVideo> {
+  const { orgId, clientId, folder = "videos", onStage } = opts;
   onStage?.("frames");
   const meta = await extractFrames(file);
   let uploadFile = file;
@@ -58,7 +70,7 @@ export async function uploadVideo(
   const id = crypto.randomUUID();
   const ext = (uploadFile.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "");
   const base = `${orgId}/${clientId}`;
-  const videoPath = `${base}/videos/${id}.${ext}`;
+  const videoPath = `${base}/${folder}/${id}.${ext}`;
   const { error: upErr } = await supabase.storage.from("media").upload(videoPath, uploadFile, { contentType: uploadFile.type || "video/mp4" });
   if (upErr) throw new Error(upErr.message);
   const framePaths: string[] = [];
@@ -67,11 +79,20 @@ export async function uploadVideo(
     const { error } = await supabase.storage.from("media").upload(p, blob, { contentType: "image/jpeg" });
     if (!error) framePaths.push(p);
   }
+  return {
+    storagePath: videoPath, framePaths, fileName: file.name, mimeType: uploadFile.type || "video/mp4", sizeBytes: uploadFile.size,
+    width: meta.width, height: meta.height, durationSec: meta.duration,
+  };
+}
+
+export async function uploadVideo(
+  file: File,
+  opts: { orgId: string; clientId: string; note: string | null; scheduledAt?: string | null; onStage?: (s: UploadStage, progress?: number) => void },
+): Promise<PlanResult> {
+  const { orgId, clientId, note, scheduledAt, onStage } = opts;
+  const stored = await storeVideo(file, { orgId, clientId, onStage });
   onStage?.("ai");
-  const res = await registerVideo({
-    clientId, storagePath: videoPath, fileName: file.name, mimeType: uploadFile.type, sizeBytes: uploadFile.size,
-    width: meta.width, height: meta.height, durationSec: meta.duration, framePaths, note, scheduledAt: scheduledAt ?? null,
-  });
+  const res = await registerVideo({ clientId, ...stored, note, scheduledAt: scheduledAt ?? null });
   if (res.error) throw new Error(res.error);
   return res;
 }
